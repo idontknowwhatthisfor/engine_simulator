@@ -938,7 +938,7 @@ calibrated so that the published torque and power come out of the physics.
 
 | Input | Action |
 |---|---|
-| Left-drag / scroll | Orbit / zoom |
+| Left-drag / scroll | Orbit / zoom (the same range for every engine: from 0.65 m, the Ducati V4's closest, out to 8.8 m, the RB26's farthest) |
 | SPACE (hold) | Starter |
 | W or Up (hold) | Throttle; `1`–`9`, `0` latch 10–90 %, 100 % |
 | I | Ignition on/off |

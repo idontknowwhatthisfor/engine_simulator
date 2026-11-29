@@ -373,6 +373,10 @@ int main(int argc, char **argv) {
     vec3 ext = (eng.hi - eng.lo) * 0.5f;
     float half = std::max({ext.x, ext.y, ext.z});
     const float DIST0 = half * 1100.f / 300.f;
+    // the scroll zoom's limits, mm from the centre, the same for every engine: as close as the Ducati
+    // V4 (the smallest scene, half 295 mm: 2.2 x half) and as far as the RB26 (the largest, half 1103 mm
+    // with its exhaust: 8 x half). The start (DIST0, or --zoom) is each engine's own
+    constexpr float ZOOM_MIN = 650.f, ZOOM_MAX = 8820.f;
     const camera CAM0{opt.yaw, opt.pitch, DIST0 * opt.distScale};
     camera cam = CAM0;
 
@@ -498,7 +502,7 @@ int main(int argc, char **argv) {
                 // macOS sends a horizontal event (often delta 0) alongside each vertical one; trackpads give
                 // fractional deltas, so zoom by the amount scrolled
                 if (e->wheel == sf::Mouse::Wheel::Vertical && e->delta != 0.f)
-                    cam.dist = std::clamp(cam.dist * std::pow(0.9f, std::clamp(e->delta, -3.f, 3.f)), half * 2.2f, half * 8.f);
+                    cam.dist = std::clamp(cam.dist * std::pow(0.9f, std::clamp(e->delta, -3.f, 3.f)), ZOOM_MIN, ZOOM_MAX);
             } else if (auto *e = event->getIf<sf::Event::KeyPressed>()) {
                 using K = sf::Keyboard::Key;
                 {
@@ -629,7 +633,7 @@ int main(int argc, char **argv) {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         float aspect = float(winSize.x) / float(winSize.y);
         float fovY = 2.f * std::atan((HEIGHT / 2.f) / FOCAL);
-        mat4 proj = perspective(fovY, aspect, 5.f, half * 40.f);
+        mat4 proj = perspective(fovY, aspect, 5.f, std::max(half * 40.f, ZOOM_MAX * 5.f));  // whole scene at the farthest zoom
         mat4 view = viewMatrix(cam, centre);
         // the road (and everything on it) pitches with the grade about the axis across the vehicle, so
         // the front goes up a hill: the car faces world +z, the bikes face +x or -x (see ren.travelX)
