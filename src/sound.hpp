@@ -230,7 +230,9 @@ public:
             // the turbine: the junction where a pipe starts at the turbine's outlet face
             if (L.turbo.on && g.size() == 2)
                 for (std::size_t k = 0; k < n; k++)
-                    if (idx[k] >= 0 && (g[0] == 2 * idx[k] || g[1] == 2 * idx[k]) && length(L.pipes[k].pts.front() - L.turbo.at) < 60.f)
+                    if (idx[k] >= 0 && (g[0] == 2 * idx[k] || g[1] == 2 * idx[k]) &&
+                        (length(L.pipes[k].pts.front() - L.turbo.at) < 60.f ||
+                         (L.turbo2.on && length(L.pipes[k].pts.front() - L.turbo2.at) < 60.f)))
                         j.turbine = true;
             junctions.push_back(j);
         }

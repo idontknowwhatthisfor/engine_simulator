@@ -305,7 +305,8 @@ int main(int argc, char **argv) {
     }
     // the exhaust runs from the ports to the tailpipe, outside the engine: make room for it too
     exhaustModel exhaust;
-    turboModel turbo;
+    turboModel turbo, turbo2;      // turbo2: the second of a parallel twin (exhaustLayout::turbo2)
+    bool showTurbo2 = false;
     bool turboModelCredit = true;  // the turbo drawn is the one turboCredit names (not a fallback)
     bool showExhaust = !opt.engineOnly && type.exhaust;
     // the turbo or the supercharger the engine is built with
@@ -343,6 +344,16 @@ int main(int argc, char **argv) {
                 }
             }
             if (showTurbo) turbo.growBounds(eng);
+            // a twin: the same model again, from whichever file the first one loaded
+            if (showTurbo && layout.turbo2.on) {
+                try {
+                    turbo2.load(turboModelCredit ? type.turboMeshFile : type.turboFallbackMeshFile, layout.turbo2);
+                    turbo2.growBounds(eng);
+                    showTurbo2 = true;
+                } catch (const std::exception &ex) {
+                    std::fprintf(stderr, "%s\n", ex.what());
+                }
+            }
         }
     }
     renderer ren;
@@ -379,6 +390,10 @@ int main(int argc, char **argv) {
         if (showTurbo) {
             turbo.upload(ren);
             turbo.update(sim);
+        }
+        if (showTurbo2) {
+            turbo2.upload(ren);
+            turbo2.update(sim);
         }
     }
     std::vector<drawItem> extras;
@@ -688,6 +703,10 @@ int main(int argc, char **argv) {
                 if (showTurbo) {
                     turbo.update(sim);
                     turbo.items(mountW * eng.root, ghost, extras);
+                }
+                if (showTurbo2) {
+                    turbo2.update(sim);
+                    turbo2.items(mountW * eng.root, ghost, extras);
                 }
             }
         }

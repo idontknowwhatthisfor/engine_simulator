@@ -65,13 +65,14 @@ tailpipe beams backward: orbit behind a car and the exhaust comes up, in front o
 the engine do; a bike's far side, away from its silencer, is quieter. From the starting view every
 source plays at its mono level, so the balance there is the mono one.
 
-It has eleven engines. `engine_sim` is the single entry point, and you pick the engine with
+It has twelve engines. `engine_sim` is the single entry point, and you pick the engine with
 `--engine-type`:
 
 | `--engine-type` | Engine | Drives | Also accepted |
 |---|---|---|---|
 | `inline4` (default) | 2.3 L inline-4 (the Sketchfab model); `--tuned yes`: turbocharged, straight pipe | a car with Honda Fit 5-speed gearing; tuned: a close-ratio 6-speed dual-clutch | `fit`, `honda-fit`, `inline4-fit`, `i4` |
 | `rs3` | Audi RS 3 2.5 TFSI turbocharged inline-5, 2480 cc | an RS 3 (8Y) with the 7-speed S tronic | `audi`, `audi-rs3`, `rs-3`, `inline5`, `i5`, `2.5tfsi`, `daza` |
+| `rb26` | Nissan RB26DETT twin-turbo inline-6, 2568 cc (the R34 Skyline GT-R); `--tuned yes`: a 1000+ hp build, twin GT35-class turbos at ~2.5 bar on E85, 9000 rpm, straight pipe | a BNR34 Skyline GT-R with the Getrag 6-speed manual and ATTESA E-TS all-wheel drive | `r34`, `gtr`, `gt-r`, `r34-gtr`, `skyline`, `skyline-gtr`, `nissan`, `nissan-rb26`, `rb26dett`, `bnr34`, `inline6`, `i6` |
 | `lfa` | Lexus LFA 1LR-GUE 72° V10, 4805 cc | an LFA with the 6-speed ASG | `lexus`, `lexus-lfa`, `v10`, `1lr-gue`, `1lr` |
 | `mustang-v6` | 2014 Ford Mustang V6: 3.7 L Cyclone 60° V6, 3726 cc; `--tuned yes`: twin-screw supercharger, straight pipe and an ECU tune | a Mustang V6 with the MT82 6-speed manual; tuned: close-ratio gears on a 3.73 axle | `mustang`, `ford`, `ford-mustang`, `mustang-3.7`, `cyclone`, `duratec37`, `v6`, `3.7` |
 | `ca2006` | Cosworth CA2006 2.4 L 90° Formula 1 V8, 2399 cc, 20,000 rpm | a Williams FW28 with the 7-speed seamless sequential box | `cosworth`, `cosworth-ca2006`, `ca`, `f1`, `f1-v8`, `fw28`, `williams-fw28` |
@@ -114,7 +115,7 @@ in its place.
 
 `make` builds `engine_sim` and any missing meshes. Run it from the project root, because it loads the
 meshes and `SpaceMono-Regular.ttf` from there. Shortcuts: `make run` (inline-4), `make run ENGINE=<id>`
-or `make run-<id>` (`make run-rs3`, `make run-lfa`, `make run-mustang-v6`, `make run-ca2006`, `make run-v4`, `make run-rsv4`, `make run-s1000rr`, `make run-h2`, `make run-zx10r`, `make run-f4rr`, `make run-mxking`; aliases work too). `make test` runs
+or `make run-<id>` (`make run-rs3`, `make run-rb26`, `make run-lfa`, `make run-mustang-v6`, `make run-ca2006`, `make run-v4`, `make run-rsv4`, `make run-s1000rr`, `make run-h2`, `make run-zx10r`, `make run-f4rr`, `make run-mxking`; aliases work too). `make test` runs
 the headless checks for every engine and version of one (`./engine_sim --engine-type list --ids`), and
 fails if any of them fails.
 
@@ -213,6 +214,61 @@ A typical big-turbo build (estimates, not one tuner's car) on the stock 82.5 × 
 | 3D | Straight pipe: the downpipe and the mid pipe a size up, straight pipes where the catalyst and the rear silencer were, no flap, bigger blued titanium tips. The physics is unchanged by it (the header's waves reflect at the manifold's merge over the turbine, upstream) |
 | Sound | Straight pipe: always open (no flap), the pipe rings harder; louder (~9 dB at idle, ~4 dB at full throttle, which stays the loudest, 1–3 dB on lift-off, ~7 dB with the ignition off), more crackle, more turbo |
 
+
+### `rb26`: Nissan Skyline GT-R (R34, BNR34, 1999-2002), RB26DETT twin-turbo inline-6
+
+```bash
+./engine_sim --engine-type rb26
+```
+
+Built like the RS 3 (the inline-4's piston and rod scaled to the 86 mm bore and the 121.5 mm rod, on
+a procedural crank, crankcase, block, head and red cam cover), with six cylinders on a three-plane
+crank. Nissan's figures (heritage spec sheet, the RB26DETT's published data) are the targets; the rest
+are estimates.
+
+| | |
+|---|---|
+| Engine | 86.0 × 73.7 mm = 2568 cc, 8.5:1, 121.5 mm rods, cast-iron block, forged crank on seven mains, DOHC 24 valves on solid lifters (cams 240° / 236°, 8.58 / 8.28 mm lift), six individual throttles off one plenum. Bore spacing 94 mm (estimate) |
+| Firing | 1-5-3-6-2-4, every 120°. An inline-6 is in perfect primary and secondary balance, with no rocking couple; the test checks all three are zero |
+| Turbos | Two parallel T25/T28-type turbos with ceramic turbine wheels, 1-3 driving the front one and 4-6 the rear, into one front-mounted intercooler; ~0.8 bar to 5000 rpm, tapering to ~0.7 bar at 8000. The physics has one turbo, sized as the pair (twice the flow, nozzle, wastegate and inertia: two equal turbos on equal manifolds run at one shaft speed), so it spools like one small turbo: full boost from ~2500-3000 rpm on the dyno, 0.44 s to 90% boost floored at 3500 |
+| Output (sim) | 385 N·m at 4000 rpm (Nissan: 392 N·m at 4400), 238 kW (320 hp) at 7500. Nissan rated it 206 kW / 280 PS at 6800 (the Japanese makers' "gentlemen's agreement"), while stock engines make ~320 PS at the crank on a dyno: the sim matches the dyno figure. Idle 900 rpm, limiter 8000, idle to the limiter in 0.8 s in neutral |
+| Gearbox | Getrag 233 6-speed manual: 3.827 / 2.360 / 1.685 / 1.312 / 1.000 / 0.793, reverse 3.280, final drive 3.545. Driven by the simulator's automatic clutch and shift (or `T` for manual), with a manual's 0.08 s / 0.22 s changes. Nissan's 180 km/h Japanese-market speed limiter is not fitted |
+| Vehicle | 1560 kg + 75 kg driver, 245/40 ZR18 (0.327 m), CdA 0.68 (estimate), ATTESA E-TS all-wheel drive (the simulator has no grip limit) |
+| Exhaust (3D) | Exhaust ports on the +x side: two cast 3-into-1 manifolds, each over its turbo; the turbos hang beside the block one behind the other, their turbine inlets near cylinders 1-2 and 5-6 so the front one's dump pipe and the rear one's inlet hose clear the gap between them, turned on their shafts so each turbine inlet faces up to its manifold, compressor forward. The two dump pipes drop down and back and join under the gearbox in the front pipe: a catalyst, the mid pipe, a big rear silencer and the R34's single tailpipe at the right rear. Intake: each compressor draws from the airbox ahead of the engine (the rear one's hose swings out round the front turbo), their outlets join and run to the front-mounted intercooler, and the cooled charge comes back up the −x side into the plenum, which feeds the six throttles |
+| Results (sim) | 0–100 km/h 4.9–5.5 s (tests: ~4.7–5.2 s), ¼ mile 13.2 s at 174 km/h (tests: ~13.0–13.3 s at ~170 km/h), 0–200 km/h ~18 s. Full-throttle upshifts at ~7750–7900 rpm |
+| Sound | The detailed voice: the straight-six's even 3 × rpm / 60 note (400 Hz at 8000 rpm) through the catalyst and the big rear silencer, both turbos' whistle and the blow-off valve, the tick of the solid lifters, a light crackle on the overrun |
+
+#### `--tuned yes`: a 1000+ hp twin-turbo build
+
+```bash
+./engine_sim --engine-type rb26 --tuned yes
+```
+
+Modelled on documented 1000 hp-class RB26 builds rather than one car: SP Engineering's ~1000 hp R34
+([GT Spirit](https://gtspirit.com/2012/02/20/sp-engineerings-1000hp-nissan-skyline-r34/): twin Garrett
+GT35s, 264° cams, a Holinger sequential box, a triple-plate clutch), the 844 whp R32 GT-R in
+[DSPORT](https://dsportmag.com/the-cars/features/844-whp-r32-nissan-gt-r/2) (a 2.6 L on 28 psi of E98,
+8.2:1, Kelford 272 cams, 844 whp at 8400 rpm) and Garage Yahata's 1000 PS BNR32
+([Option / Motor-Fan](https://motor-fan.jp/?p=179344): 2.4 kg/cm² of boost, a 9000 rpm limiter). It
+shares the stock mesh, so it keeps the stock bore and stroke.
+
+| | |
+|---|---|
+| Engine | Stock 86.0 × 73.7 mm, 8.5:1, with forged pistons and rods, 272° / 264° cams, a 90 mm throttle into a fabricated plenum, a lightened flywheel, E85 (AFR 9.8), limiter 9000 rpm, a straight-pipe exhaust |
+| Turbos | Two GT35-class ball-bearing turbos on external wastegates, as one turbo sized for the pair (see the stock engine): ~2.5 bar from ~5000 rpm to the limiter, a three-row front-mount core, two ~50 mm blow-off valves on softer springs (opening at 0.18 bar) so the big compressors don't surge on a lift-off. Off boost below ~4500 rpm, and 2.3 s from 5000 rpm floored to 90% boost |
+| Output (sim) | 907 N·m at 7500 rpm, 801 kW (1074 hp) at 9000; peak cylinder pressure ~224 bar |
+| Gearbox | A 6-speed sequential dog box (Holinger style; estimated ratios 2.90 / 2.02 / 1.52 / 1.20 / 0.94 / 0.72, stock 3.545 final; 6th tall enough that it tops out against the air, not on the limiter), flat shifts in 0.04 s / 0.06 s, a triple-plate clutch (1400 N·m), launch at ~6700 rpm and +2.5 bar |
+| Vehicle | 1610 kg with the driver (no catalyst, lighter wheels) |
+| Exhaust (3D) | Straight pipe: the stock route with 3 in dump pipes, a 3.5 in front pipe, and 3.5 in pipe where the catalyst and the rear silencer were, to a bigger blued titanium tip |
+| Results (sim) | 0–100 km/h 2.1–2.8 s, 0–200 km/h 5.6–6.2 s, ¼ mile 9.07 s at 258 km/h, top speed 423 km/h, drag-limited in 6th at ~8750 rpm. Optimistic: the simulator has no tyre grip limit, and street 1000 hp R34s run ~9.3–10 s |
+| Sound | The open straight pipe: a harder-ringing, brighter note and much more crackle, ~3.5 dB over a silenced build; the output gain comes down (`drive` 0.07) to keep it under the limiter. The turbos' whistle stays at the stock car's 0.3 |
+
+The compressor's flow is clamped to keep the simulation bounded; the clamp is now 1.5 kg/s (was 0.6,
+which this engine's ~0.8 kg/s of air at the top end would have hit, and no other engine reaches).
+
+`exhaustLayout::turbo2` draws the second turbo of a parallel twin: the same model as the first (or its
+fallback), placed and spun the same way at the physics turbo's shaft speed. The sound treats a pipe
+starting at either turbine outlet as a turbine.
 
 ### `lfa`: Lexus LFA (2010-2012), 1LR-GUE 72° V10
 
@@ -895,7 +951,7 @@ calibrated so that the published torque and power come out of the physics.
 | V | Wheelie control on/off (bikes) |
 | H / J | Hill up / down |
 | L | Cargo (car) / passenger (bikes) |
-| F | Blow-off valve on/off (`rs3`, the tuned `inline4`); bypass valve on/off (`h2`, the tuned `mustang-v6`) |
+| F | Blow-off valve on/off (`rs3`, `rb26`, the tuned `inline4`); bypass valve on/off (`h2`, the tuned `mustang-v6`) |
 | `[` / `]` | Slow motion / back toward real time (×1 … ×0.01) |
 | `,` / `.` | When paused: step the crank by 1° |
 | G / B / M / D / X | See-through block / motion blur / sound: mono → stereo → muted / full-throttle dyno chart / shake view (×1, ×20, ×100) |
@@ -908,7 +964,7 @@ calibrated so that the published torque and power come out of the physics.
 
 | Option | |
 |---|---|
-| `--engine-type T` (or `--engine-type=T`) | `inline4` (default), `rs3`, `lfa`, `mustang-v6`, `ca2006`, `v4`, `rsv4`, `s1000rr`, `h2`, `zx10r`, `f4rr`, `mxking` or an alias; `list` prints them, `list --ids` one runnable configuration per line (for scripts). `--v4` and `--s1000rr` still work. |
+| `--engine-type T` (or `--engine-type=T`) | `inline4` (default), `rs3`, `rb26`, `lfa`, `mustang-v6`, `ca2006`, `v4`, `rsv4`, `s1000rr`, `h2`, `zx10r`, `f4rr`, `mxking` or an alias; `list` prints them, `list --ids` one runnable configuration per line (for scripts). `--v4` and `--s1000rr` still work. |
 | `--engine-only` | No gearbox or vehicle (a bike engine runs on a stand) |
 | `--selftest` | Kinematics checks: parts stay joined, strokes, clearances, firing lags vs. crank geometry |
 | `--phystest` | Physics checks against the engine's targets (start, idle, limiter, dyno curve, firing order, balance, acceleration, shifting, quickshifter rev-match, …) |
@@ -918,7 +974,7 @@ calibrated so that the published torque and power come out of the physics.
 | `--nohud --noblur --mute --ghost 0\|1` | Options for regression shots |
 | `--hud top\|bottom\|both\|none` | The HUD blocks shown at start (U cycles them; default `top`) |
 | `--grade pct --reverse --sport --manual --dct --no-wheelie` | Starting conditions (`--manual`: start in manual, in neutral; `--dct`: a car's manual mode is DCT) |
-| `--bov yes\|no` | A turbo engine (`rs3`, the tuned `inline4`): fit the blow-off valve (default `yes`). `no` lets the compressor surge on lift-offs |
+| `--bov yes\|no` | A turbo engine (`rs3`, `rb26`, the tuned `inline4`): fit the blow-off valve (default `yes`). `no` lets the compressor surge on lift-offs |
 | `--variant name` | Another version of the engine (every engine has one: `tuned`) |
 | `--tuned yes\|no` | Same as `--variant tuned` (default `no`) |
 | `--compare a.png b.png` | Pixel diff of two screenshots |
@@ -936,7 +992,7 @@ src/
   render.hpp                OpenGL 2.1 renderer, combustion glow, motion blur, gear meshes
   exhaust.hpp               exhaust systems (3D): swept tubes from each engine's layout, heat, gas pulses, valve, crackle fire
   exhaust_layouts.hpp       layouts more than one engine uses (the inline superbike 4-2-1)
-  turbo.hpp                 the turbocharger (rs3, the tuned inline4): see-through housings, spinning rotor, spool
+  turbo.hpp                 the turbocharger (rs3, rb26's two, the tuned inline4): see-through housings, spinning rotor, spool
   physics.hpp               engine model, ECU, drivetrain, vehicle (parameter structs + engineSim)
   presets.hpp               starting points for a class of engine (the superbike engine and drivetrain)
   engine_type.hpp           engineType: what an engine provides; bikeSpec / carSpec (test targets); REGISTER_ENGINE
@@ -963,6 +1019,8 @@ engines/
                             build_rs3.py, rs3.mesh, build_rs3_turbo.py, rs3_turbo.mesh (procedural turbo)
   lexus_lfa/                lexus_lfa.hpp (engine, sound, ASG gearing, exhaust and intake, car spec, type),
                             build_lfa.py, lfa.mesh
+  nissan_rb26/              nissan_rb26.hpp (engine, twin turbo, sound, Getrag gearing, exhaust and intake, car
+                            spec, type), build_rb26.py, rb26.mesh
   cosworth_ca2006/          cosworth_ca2006.hpp (engine, sound, seamless gearing, exhaust and intake, car spec,
                             type), build_ca2006.py, ca2006.mesh
   ducati_v4/                ducati_v4.hpp (engine, sound, gearing, test targets, demo ride, type),
@@ -1047,7 +1105,7 @@ the mesh's firing intervals against the engine's published `bikeSpec::pattern`. 
    - the `engineType`: id, labels, mesh path, physics test, for bikes the gearbox placement and an
      optional `ride` for `--wav`; other versions of the engine go in `variants` (`--variant <name>`).
 4. **Register.** The header ends with `REGISTER_ENGINE(<type function>, <key>)`; the key orders
-   `--engine-type list` (inline4 10, rs3 15, lfa 17, mustang-v6 18, ca2006 19, v4 20, rsv4 22, s1000rr 30, h2 40, zx10r 45, f4rr 47, mxking 50), pick a free one. `engine.mk` lists the
+   `--engine-type list` (inline4 10, rs3 15, rb26 16, lfa 17, mustang-v6 18, ca2006 19, v4 20, rsv4 22, s1000rr 30, h2 40, zx10r 45, f4rr 47, mxking 50), pick a free one. `engine.mk` lists the
    header and the mesh rule. Nothing outside the folder needs an edit: the Makefile includes every
    `engine.mk` and generates `engines/all.hpp`, `make test` picks the engine up, and the help line
    and HUD follow from what it has (bike or car, boost, wheelie control).

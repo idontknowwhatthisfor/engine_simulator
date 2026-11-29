@@ -171,6 +171,10 @@ void dumpExhaust(const paramDumper &d, const exhaustLayout &L) {
     DUMP(f, L.flap, on); DUMP(f, L.flap, at); DUMP(f, L.flap, axis); DUMP(f, L.flap, shaft); DUMP(f, L.flap, pipeR);
     paramDumper t = d.sub("turbo.");
     DUMP(t, L.turbo, on); DUMP(t, L.turbo, at); DUMP(t, L.turbo, x); DUMP(t, L.turbo, y); DUMP(t, L.turbo, z);
+    if (L.turbo2.on) {
+        paramDumper t2 = d.sub("turbo2.");
+        DUMP(t2, L.turbo2, on); DUMP(t2, L.turbo2, at); DUMP(t2, L.turbo2, x); DUMP(t2, L.turbo2, y); DUMP(t2, L.turbo2, z);
+    }
 }
 
 // the geometry the simulation takes from the mesh, and a hash of everything drawn

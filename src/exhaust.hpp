@@ -69,6 +69,9 @@ struct exhaustLayout {
     std::vector<outletSpec> outlets;
     flapSpec flap;
     turboSpec turbo;
+    // a parallel twin-turbo engine (the RB26): the second turbo, drawn and spun like the first. The
+    // physics has one turbo (turboParams), sized for the pair: both shafts turn at its speed
+    turboSpec turbo2;
 };
 
 // a point / direction in cylinder c's own frame (bore toward -y, x across the head) in mesh space

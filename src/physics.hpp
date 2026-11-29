@@ -1404,7 +1404,7 @@ struct engineSim {
             compFlow += (std::max(0.0, swept - leak) - compFlow) * std::min(1.0, dt / 0.002);
         } else {
             compFlow += (pInlet + inScale * compressorRise(turboOmega, compFlow) - pCharge) / T.ductLA * dt;
-            compFlow = std::clamp(compFlow, -0.3, 0.6);
+            compFlow = std::clamp(compFlow, -0.3, 1.5);  // kg/s: room for a ~1000 hp engine's ~0.8 kg/s
         }
         double pr = std::max(1.0, pCharge / pInlet);
         tComp = P.tIntake * (1.0 + (std::pow(pr, K) - 1.0) / T.etaC);
