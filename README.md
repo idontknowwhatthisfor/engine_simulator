@@ -939,6 +939,7 @@ calibrated so that the published torque and power come out of the physics.
 | Input | Action |
 |---|---|
 | Left-drag / scroll | Orbit / zoom (the same range for every engine: from 0.65 m, the Ducati V4's closest, out to 8.8 m, the RB26's farthest) |
+| Right-drag | Pan: slides the view and the point it orbits across the screen, keeping the engine under the cursor (up to 8.8 m from the engine; R resets it) |
 | SPACE (hold) | Starter |
 | W or Up (hold) | Throttle; `1`–`9`, `0` latch 10–90 %, 100 % |
 | I | Ignition on/off |
@@ -998,7 +999,7 @@ src/
   engine_type.hpp           engineType: what an engine provides; bikeSpec / carSpec (test targets); REGISTER_ENGINE
   engines.hpp               the registered engines for --engine-type, setupSim()
   calibration.hpp           VE_*, RAM_*, SCAV_*, FMEP_*, IDLE_*, SND_*... overrides for calibrating (every --phystest, --wav)
-  hud.hpp                   the HUD and help line, built from what the engine has
+  hud.hpp                   the HUD, built from what the engine has
   sound.hpp, wav.hpp        sound synthesis + audio stream, --wav rendering
   leveller.hpp              playback leveller (the window's stream only)
   speaker.hpp               small-speaker voicing: EQ + virtual bass (the window's stream only)
@@ -1107,8 +1108,8 @@ the mesh's firing intervals against the engine's published `bikeSpec::pattern`. 
 4. **Register.** The header ends with `REGISTER_ENGINE(<type function>, <key>)`; the key orders
    `--engine-type list` (inline4 10, rs3 15, rb26 16, lfa 17, mustang-v6 18, ca2006 19, v4 20, rsv4 22, s1000rr 30, h2 40, zx10r 45, f4rr 47, mxking 50), pick a free one. `engine.mk` lists the
    header and the mesh rule. Nothing outside the folder needs an edit: the Makefile includes every
-   `engine.mk` and generates `engines/all.hpp`, `make test` picks the engine up, and the help line
-   and HUD follow from what it has (bike or car, boost, wheelie control).
+   `engine.mk` and generates `engines/all.hpp`, `make test` picks the engine up, and the
+   HUD follows from what it has (bike or car, boost, wheelie control).
 5. **Calibrate.** Put the published figures in `bikeSpec` or `carSpec` and run
    `./engine_sim --engine-type <name> --phystest` until it passes. Environment variables override
    parameters while you try values, for every engine: `VE_BASE VE_PEAK VE_RPM VE_WIDTH` (and `VEL_*`

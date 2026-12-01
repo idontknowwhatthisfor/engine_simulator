@@ -1,42 +1,18 @@
-// what the window's text says: the help line and the HUD, built from what the engine has (a bike or a
+// what the window's text says: the HUD, built from what the engine has (a bike or a
 // car drivetrain or a stand, wheelie control, a turbo or a supercharger and its valve, an exhaust)
 // rather than from which engine it is, so a new engine with a new combination needs no edit here
 #pragma once
 #include "engine_type.hpp"
 
-// the controls' words: a rider's or a driver's. The car's line has fewer keys, so it spells more out
+// the controls' words on the HUD: a rider's or a driver's
 struct controlWords {
     const char *throttle;  // what the pedal / twist grip is called on the HUD
     const char *clutch;
     const char *load;      // what L adds
-    const char *shift;     // the E/Q keys on the help line
-    const char *hill;      // the H/J keys
 };
 controlWords controlsOf(const drivetrainParams &P) {
-    if (P.bike) return {"twist grip", "clutch lever", "passenger", "E/Q: shift", "H/J: hill"};
-    return {"pedal", "clutch pedal", "cargo", "E/Q: shift up/down (Q at a stop: R)", "H/J: hill up/down"};
-}
-
-// the help line at the bottom of the window: the keys main() handles for this simulation
-std::string helpText(const engineSim &sim) {
-    const drivetrainParams &D = sim.drive.P;
-    const controlWords w = controlsOf(D);
-    const bool drive = !sim.standalone;  // on a stand the drivetrain keys do nothing
-    std::string s = "drag: orbit  scroll: zoom  SPACE: starter  W/1-0: throttle";
-    if (drive) s += "  S: brake";
-    s += "  I: ignition\n";
-    if (drive) {
-        // Z: sport in automatic; in a car's manual, the NORMAL / DCT clutch mode
-        s += std::string("T: auto/manual  ") + (!sim.drive.automatic && !D.bike ? "Z: DCT  " : "Z: sport  ") + w.shift;
-        if (D.bike) s += "  N: neutral";                    // the bikes' neutral finder
-        s += "  C: clutch";
-        if (D.wheelieAccel > 0.0) s += "  V: wheelie ctrl";
-        s += std::string("  ") + w.hill + "  L: " + w.load;
-        if (sim.P.turbo.on) s += sim.P.turbo.supercharger ? "  F: bypass" : "  F: BOV";  // the boost valve
-        s += "\n";
-    }
-    s += "[ ]: slow-mo  , .: step  U: hud  G: ghost  B: blur  M: sound  K: leveller  O: speakers  D: dyno  X: shake  P: pause  R: reset";
-    return s;
+    if (P.bike) return {"twist grip", "clutch lever", "passenger"};
+    return {"pedal", "clutch pedal", "cargo"};
 }
 
 // the window's state the HUD reports besides the simulation's

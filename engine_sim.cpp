@@ -438,6 +438,8 @@ int main(int argc, char **argv) {
     double physAccum = 0.0;
 
     bool dragging = false;
+    bool panning = false;  // right drag: slides the camera and the point it orbits across the view
+    vec3 pan{0.f, 0.f, 0.f};  // the orbit target's offset from the engine's centre, world mm
     bool paused = opt.stopAt >= 0.f;
     bool blur = opt.blur;
     int ghost = opt.ghost;
@@ -453,8 +455,6 @@ int main(int argc, char **argv) {
     sf::Text text(font, "", 16), textBottom(font, "", 16);  // the HUD's top and bottom blocks (hudText)
     hudMode hudShown = opt.hudStart == "bottom" ? hudMode::bottom : opt.hudStart == "both" ? hudMode::both
                      : opt.hudStart == "none" ? hudMode::none : hudMode::top;  // U cycles top, bottom, both, none
-    sf::Text help(font, helpText(sim), 14);
-    help.setFillColor(sf::Color(150, 150, 160));
     sf::Text credit(font, std::string(type.credit) + (showTurbo && turboModelCredit && type.boost == builtInBoost::turbo && *type.turboCredit ? std::string("\n") + type.turboCredit : ""), 12);
     credit.setFillColor(sf::Color(110, 110, 120));
 
@@ -485,18 +485,29 @@ int main(int argc, char **argv) {
                 glViewport(0, 0, static_cast<GLsizei>(winSize.x), static_cast<GLsizei>(winSize.y));
                 window.setView(sf::View(sf::FloatRect({0.f, 0.f}, {float(winSize.x), float(winSize.y)})));
             } else if (auto *e = event->getIf<sf::Event::MouseButtonPressed>()) {
-                if (e->button == sf::Mouse::Button::Left) {
-                    dragging = true;
-                    lastMouse = e->position;
-                }
+                if (e->button == sf::Mouse::Button::Left) dragging = true;
+                if (e->button == sf::Mouse::Button::Right) panning = true;
+                lastMouse = e->position;
             } else if (auto *e = event->getIf<sf::Event::MouseButtonReleased>()) {
                 if (e->button == sf::Mouse::Button::Left) dragging = false;
+                if (e->button == sf::Mouse::Button::Right) panning = false;
             } else if (auto *e = event->getIf<sf::Event::MouseMoved>()) {
+                sf::Vector2i delta = e->position - lastMouse;
+                lastMouse = e->position;
                 if (dragging) {
-                    sf::Vector2i delta = e->position - lastMouse;
-                    lastMouse = e->position;
                     cam.yaw += delta.x * 0.008f;  // reversed from the sphere sim on request
                     cam.pitch = std::clamp(cam.pitch + delta.y * 0.008f, -1.4f, 1.4f);
+                } else if (panning) {
+                    // the scene follows the cursor: mm per pixel at the target's depth (the projection
+                    // spans HEIGHT / FOCAL of the depth over the window's height). The camera's right and
+                    // up in the world are rows 0 and 1 of viewMatrix's rotation
+                    float mmPerPx = cam.dist * HEIGHT / (FOCAL * float(std::max(winSize.y, 1u)));
+                    float cy = std::cos(cam.yaw), sy = std::sin(cam.yaw);
+                    float cp = std::cos(cam.pitch), sp = std::sin(cam.pitch);
+                    vec3 right{cy, 0.f, sy}, up{sy * sp, cp, -cy * sp};
+                    pan = pan + right * (-delta.x * mmPerPx) + up * (delta.y * mmPerPx);
+                    float far = ZOOM_MAX;  // keep the engine findable
+                    pan = {std::clamp(pan.x, -far, far), std::clamp(pan.y, -far, far), std::clamp(pan.z, -far, far)};
                 }
             } else if (auto *e = event->getIf<sf::Event::MouseWheelScrolled>()) {
                 // macOS sends a horizontal event (often delta 0) alongside each vertical one; trackpads give
@@ -530,6 +541,7 @@ int main(int argc, char **argv) {
                 if (e->code == K::P) paused = !paused;
                 if (e->code == K::R) {
                     cam = CAM0;
+                    pan = {0.f, 0.f, 0.f};
                     sim.reset(THETA0);
                     sim.drive.grade = sim.drive.cargo = 0.0;
                     latchedThrottle = 0.0;
@@ -585,7 +597,7 @@ int main(int argc, char **argv) {
         // fixed-step physics, slowed down by the time scale
         if (!paused) {
             physAccum += dt * TIME_SCALES[scaleIdx];
-            if (audio) snd.setListener(listenerFromCamera(cam, centre));
+            if (audio) snd.setListener(listenerFromCamera(cam, centre + pan));
             while (physAccum >= PHYS_DT) {
                 sim.step(PHYS_DT);
                 float smp = snd.sample(sim);  // always: its crackles also light the tailpipe flames
@@ -634,7 +646,7 @@ int main(int argc, char **argv) {
         float aspect = float(winSize.x) / float(winSize.y);
         float fovY = 2.f * std::atan((HEIGHT / 2.f) / FOCAL);
         mat4 proj = perspective(fovY, aspect, 5.f, std::max(half * 40.f, ZOOM_MAX * 5.f));  // whole scene at the farthest zoom
-        mat4 view = viewMatrix(cam, centre);
+        mat4 view = viewMatrix(cam, centre + pan);
         // the road (and everything on it) pitches with the grade about the axis across the vehicle, so
         // the front goes up a hill: the car faces world +z, the bikes face +x or -x (see ren.travelX)
         {
@@ -719,7 +731,6 @@ int main(int argc, char **argv) {
         // 2D HUD
         window.pushGLStates();
         if (opt.hud) {
-        help.setPosition({10.f, float(winSize.y) - 66.f});
         credit.setPosition({float(winSize.x) - credit.getLocalBounds().size.x - 12.f, 8.f});
         sf::Text angle(font, " crank " + numPad(crankDegrees(eng, delta), 1, 5) + " deg   cyl 1 cycle " +
                                  numPad(static_cast<float>(sim.theta / DEGR), 0, 3) + " / 720", 16);
@@ -898,7 +909,6 @@ int main(int argc, char **argv) {
         }
         }
         if (opt.hud) {
-            if (hudShown != hudMode::none) window.draw(help);
             window.draw(credit);  // the model's CC-BY licence wants it on screen, HUD or not
         }
         window.popGLStates();
