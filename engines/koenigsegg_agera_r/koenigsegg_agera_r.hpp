@@ -98,7 +98,7 @@ engineParams koenigseggAgeraRParams() {
     S.burble = 2.4;
     S.burbleFadeFrom = 3500.0; S.burbleFadeSpan = 2500.0; S.burbleHigh = 0.45;
     S.tick = 0.12;
-    S.turboGain = 0.5;              // the turbos sit right behind the cabin
+    S.turboGain = 0.3;              // the turbos' whistle and blow-off, well under the engine
     S.raspGain = 0.4;
     return P;
 }
@@ -405,8 +405,9 @@ engineParams koenigseggAgeraRTunedParams() {
     S.popChance = 0.85;
     S.intakeGain = 0.8;
     S.burble = 3.2;
+    S.turboGain = 0.6;              // the turbos louder through the open pipe: whistle, whoosh, blow-off
     S.raspGain = 0.5;
-    S.drive = 0.107;                // set from --wav: peak ~0.81 (the straight pipe is far louder; the gain comes down)
+    S.drive = 0.107;               // set from --wav: peak ~0.81 (the straight pipe is far louder; the gain comes down)
     return P;
 }
 
