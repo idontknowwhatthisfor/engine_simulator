@@ -65,7 +65,7 @@ tailpipe beams backward: orbit behind a car and the exhaust comes up, in front o
 the engine do; a bike's far side, away from its silencer, is quieter. From the starting view every
 source plays at its mono level, so the balance there is the mono one.
 
-It has thirteen engines. `engine_sim` is the single entry point, and you pick the engine with
+It has fifteen engines. `engine_sim` is the single entry point, and you pick the engine with
 `--engine-type`:
 
 | `--engine-type` | Engine | Drives | Also accepted |
@@ -84,6 +84,7 @@ It has thirteen engines. `engine_sim` is the single entry point, and you pick th
 | `zx10r` | Kawasaki Ninja ZX-10R inline-4, 998 cc | a ZX-10R (bike) | `zx-10r`, `ninja-zx10r`, `ninja-zx-10r`, `zx10`, `kawasaki-zx10r` |
 | `f4rr` | MV Agusta F4 RR inline-4, 998 cc; `--tuned yes`: the F4 RC with its racing kit (212 hp) | an F4 RR (bike) | `mv-agusta`, `mvagusta`, `mv-agusta-f4`, `mv-f4`, `f4`, `f4-rr`, `mv-f4rr` |
 | `mxking` | Yamaha MX King 150 single, 149.7 cc | an MX King underbone (bike) | `mx-king`, `jupiter-mx`, `t150`, `yamaha150` |
+| `road-glide` | Harley-Davidson Milwaukee-Eight 114 45° V-twin, 1868 cc (2023 Road Glide); `--tuned yes`: Screamin' Eagle 131 (2147 cc), straight drag pipes | a 2023 Road Glide (bike) with the 6-speed Cruise Drive box and belt drive | `roadglide`, `road_glide`, `harley`, `harley-davidson`, `hd`, `fltrx`, `m8`, `m8-114`, `milwaukee-eight`, `milwaukee-eight-114`, `vtwin`, `v-twin` |
 
 [stats.md](stats.md) compares every engine and its tuned version: power, torque, weight and one drag run
 each (launch control, 0–100 km/h, ⅛ and ¼ mile, top speed after a minute flat out). It is generated:
@@ -116,7 +117,7 @@ in its place.
 
 `make` builds `engine_sim` and any missing meshes. Run it from the project root, because it loads the
 meshes and `SpaceMono-Regular.ttf` from there. Shortcuts: `make run` (inline-4), `make run ENGINE=<id>`
-or `make run-<id>` (`make run-agera-r`, `make run-rs3`, `make run-rb26`, `make run-lfa`, `make run-mustang-v6`, `make run-ca2006`, `make run-v4`, `make run-rsv4`, `make run-s1000rr`, `make run-h2`, `make run-zx10r`, `make run-f4rr`, `make run-mxking`; aliases work too). `make test` runs
+or `make run-<id>` (`make run-agera-r`, `make run-rs3`, `make run-rb26`, `make run-lfa`, `make run-mustang-v6`, `make run-ca2006`, `make run-v4`, `make run-rsv4`, `make run-s1000rr`, `make run-h2`, `make run-zx10r`, `make run-f4rr`, `make run-mxking`, `make run-road-glide`; aliases work too). `make test` runs
 the headless checks for every engine and version of one (`./engine_sim --engine-type list --ids`), and
 fails if any of them fails.
 
@@ -848,6 +849,66 @@ It is peaky: from ~4000 to ~8500 rpm it makes less torque than the stock engine,
 7500–8500 rpm where the expansion chamber's and the stack's dips meet, then it comes on hard. The HUD shows RACE after
 the rpm.
 
+### `road-glide`: Harley-Davidson Road Glide (2023, FLTRX)
+
+The touring bike with the frame-mounted "sharknose" fairing, and its Milwaukee-Eight 114: a 45°
+air/oil-cooled pushrod V-twin with both rods on one crankpin. Built from the inline-4's scaled parts:
+two barrels 22.5° either side of vertical, cooling fins round both barrels and heads, chrome rocker
+covers and pushrod tubes, two full flywheel discs and a forward-turning crank. The two rods sit side by
+side on the pin (the real engine's fork-and-blade rods share one plane).
+
+| | |
+|---|---|
+| Engine | 102 × 114.3 mm = 1868 cc, 10.5:1, pushrod, four valves per cylinder, one 55 mm throttle body, 189 mm rod (estimate: the Twin Cam's) |
+| Firing | The common pin's uneven 315–405: the rear fires 315° after the front, the front 405° after the rear. The potato-potato comes from the physics |
+| Output (sim) | 167 N·m at 3500 rpm, 72 kW (96 hp) at 4500 rpm (H-D: 165 N·m at 3250 / 69 kW at 5020), limiter ~5600 rpm (estimate), idle 900 rpm |
+| Gearbox | Six speeds: primary chain 34/46 (1.353); gears 3.34, 2.31, 1.72, 1.39, 1.18, 1.00 (H-D's ratios; the tooth counts drawn are chosen to fit them); belt 32/66; 180/55B18 rear |
+| Vehicle | 387 kg in running order + 80 kg rider, CdA 0.70 (fairing, bags, upright rider) |
+| Rider aids | No quickshifter, launch or wheelie control on the real bike. The sim's bike drivetrain still gives it the quickshifter and the automatic; an assist-and-slip clutch |
+| Exhaust (3D) | The touring 2-1-2: both chrome headers on the right, the front one down in front of the crankcase, the rear one down behind its barrel, into the black crossover under the gearbox, then a link and a long chrome muffler (the catalyst inside) on each side with black end caps |
+| Wave tuning | Air cleaner, throttle body, manifold and port, ~0.36 m, ram at ~3500 rpm (weak, estimate); the headers to the crossover (measured on the drawn exhaust) |
+| Results (sim) | 0–100 km/h 4.4 s, ¼ mile 13.1 s at 162 km/h, ~188 km/h flat out in 6th |
+| Sound | The big, low lope of the uneven firing through long headers and two mufflers, a soft pushrod clatter, a little decel popping. Nearly all of it is under 150 Hz, so the burble is kept down and the radiated bark carries the note (as on the MX King); a stock touring bike, it plays ~7 dB(A) under the superbikes at full throttle |
+
+The heavy flywheels (0.10 kg·m²) are slow to fall back to idle from speed in neutral (the test
+allows 4 s) and take ~200 ms to blip up for a rev-matched downshift. The 467 kg bike on a 9.3:1 overall 1st needs the lever let out
+slowly (`clutchReleaseRate` 0.3) for the gentle manual take-off not to stall; a clutch dump at idle
+stalls it. The automatic changes up at ~4800 rpm at full throttle, past the power peak, so 6th is
+where it tops out. On its soft rubber mounts the engine shakes at idle. `--phystest` checks the
+1st-order shake against a fixed limit (`shakeMax1st`): the flywheels balance half the reciprocating
+mass, and the counterbalancer is not modelled. It never reaches 200 km/h (`zeroTo200What = nullptr`).
+
+#### Tuned (`--tuned yes`): Screamin' Eagle 131, straight drag pipes
+
+```bash
+./engine_sim --engine-type road-glide --tuned yes
+```
+
+The usual big build for a Milwaukee-Eight touring bike:
+
+- Harley's Screamin' Eagle Milwaukee-Eight 131 crate engine: 109.5 mm bores on the stock stroke,
+  2147 cc quoted (2153 from the dimensions), 10.7:1, CNC-ported heads and a hotter cam (estimates:
+  intake closes ~52° after BDC, exhaust opens 50° before BDC). It has its own mesh
+  (`road_glide_131.mesh`, written by `build_road_glide.py` with the stock one) with grey barrels;
+- the heavy-breather air cleaner, a 64 mm throttle body and a Pro Street Tuner map with the limiter
+  at 6000 rpm;
+- straight 2-into-2 drag pipes in place of the 2-1-2: no crossover, mufflers or catalysts, the two
+  pipes stacked on the right ending behind the floorboard. Louder and brighter, with popping on the
+  overrun;
+- heavier clutch springs. The bike, gearbox and belt are stock.
+
+| | Stock | SE 131 (sim) |
+|---|---|---|
+| Engine | 102 × 114.3 mm, 1868 cc, 10.5:1 | 109.5 × 114.3 mm, 2147 cc, 10.7:1 |
+| Peak torque | 167 N·m at 3500 rpm | 192 N·m at 3000 rpm (SE: ~191) |
+| Peak power | 72 kW (96 hp) at 4500 rpm | 89 kW (120 hp) at 5500 rpm (SE: ~90 / 121 hp) |
+| Limiter | ~5600 rpm | 6000 rpm |
+| 0–100 km/h | 4.4 s | 3.9 s |
+| ¼ mile | 13.1 s at 162 km/h | 12.5 s at 173 km/h |
+| Flat out | ~188 km/h | ~198 km/h |
+
+The HUD shows TUNED after the rpm.
+
 ### Wave tuning
 
 Each engine's breathing (volumetric efficiency: how full the cylinders get) is a smooth curve over
@@ -1011,7 +1072,7 @@ calibrated so that the published torque and power come out of the physics.
 
 | Option | |
 |---|---|
-| `--engine-type T` (or `--engine-type=T`) | `inline4` (default), `agera-r`, `rs3`, `rb26`, `lfa`, `mustang-v6`, `ca2006`, `v4`, `rsv4`, `s1000rr`, `h2`, `zx10r`, `f4rr`, `mxking` or an alias; `list` prints them, `list --ids` one runnable configuration per line (for scripts). `--v4` and `--s1000rr` still work. |
+| `--engine-type T` (or `--engine-type=T`) | `inline4` (default), `agera-r`, `rs3`, `rb26`, `lfa`, `mustang-v6`, `ca2006`, `v4`, `rsv4`, `s1000rr`, `h2`, `zx10r`, `f4rr`, `mxking`, `road-glide` or an alias; `list` prints them, `list --ids` one runnable configuration per line (for scripts). `--v4` and `--s1000rr` still work. |
 | `--engine-only` | No gearbox or vehicle (a bike engine runs on a stand) |
 | `--selftest` | Kinematics checks: parts stay joined, strokes, clearances, firing lags vs. crank geometry |
 | `--phystest` | Physics checks against the engine's targets (start, idle, limiter, dyno curve, firing order, balance, acceleration, shifting, quickshifter rev-match, …) |
@@ -1086,6 +1147,9 @@ engines/
                             build_f4rr.py, f4rr.mesh
   yamaha_mxking/            mxking.hpp (engine, sound, gearing, test targets, type, race version),
                             build_mxking.py, mxking.mesh, mxking_race.mesh
+  harley_road_glide/        harley_road_glide.hpp (engine, sound, gearing, test targets, demo ride, type,
+                            Screamin' Eagle 131 version), build_road_glide.py, road_glide.mesh,
+                            road_glide_131.mesh
   _template/                a new engine to copy (not built): myengine.hpp, build_myengine.py, engine.mk
 tools/meshlib.py            the mesh builders' shared steps and the ENGMSHv3 writer
 scripts/
@@ -1154,7 +1218,7 @@ the mesh's firing intervals against the engine's published `bikeSpec::pattern`. 
    - the `engineType`: id, labels, mesh path, physics test, for bikes the gearbox placement and an
      optional `ride` for `--wav`; other versions of the engine go in `variants` (`--variant <name>`).
 4. **Register.** The header ends with `REGISTER_ENGINE(<type function>, <key>)`; the key orders
-   `--engine-type list` (inline4 10, agera-r 14, rs3 15, rb26 16, lfa 17, mustang-v6 18, ca2006 19, v4 20, rsv4 22, s1000rr 30, h2 40, zx10r 45, f4rr 47, mxking 50), pick a free one. `engine.mk` lists the
+   `--engine-type list` (inline4 10, agera-r 14, rs3 15, rb26 16, lfa 17, mustang-v6 18, ca2006 19, v4 20, rsv4 22, s1000rr 30, h2 40, zx10r 45, f4rr 47, mxking 50, road-glide 52), pick a free one. `engine.mk` lists the
    header and the mesh rule. Nothing outside the folder needs an edit: the Makefile includes every
    `engine.mk` and generates `engines/all.hpp`, `make test` picks the engine up, and the
    HUD follows from what it has (bike or car, boost, wheelie control).
@@ -1194,10 +1258,10 @@ the mesh's firing intervals against the engine's published `bikeSpec::pattern`. 
 ## Credits
 
 The 3D model is ["Inline-4 Engine" by rafaelaraujo55](engines/inline4_fit/license.txt), licensed
-CC-BY-4.0. The credit line is shown on screen. The V4, S 1000 RR, H2, ZX-10R, MX King and RS 3 are built from its parts.
+CC-BY-4.0. The credit line is shown on screen. The V4, S 1000 RR, H2, ZX-10R, MX King, Road Glide and RS 3 are built from its parts.
 
 The turbocharger is ["Car Turbocharger" by ml-design](engines/inline4_fit/turbocharger/license.txt),
 licensed CC-BY-4.0; its credit line is shown on screen on the tuned inline-4 and on the RS 3.
 
-Published figures come from Ducati, BMW Motorrad (technical data and press material), Audi (RS 3 press
+Published figures come from Harley-Davidson (2023 Road Glide specifications), Ducati, BMW Motorrad (technical data and press material), Audi (RS 3 press
 and technical data) and Honda's 2010 Fit specifications. This is a simulation, not manufacturer data.
