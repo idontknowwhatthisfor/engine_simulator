@@ -65,13 +65,14 @@ tailpipe beams backward: orbit behind a car and the exhaust comes up, in front o
 the engine do; a bike's far side, away from its silencer, is quieter. From the starting view every
 source plays at its mono level, so the balance there is the mono one.
 
-It has twelve engines. `engine_sim` is the single entry point, and you pick the engine with
+It has thirteen engines. `engine_sim` is the single entry point, and you pick the engine with
 `--engine-type`:
 
 | `--engine-type` | Engine | Drives | Also accepted |
 |---|---|---|---|
 | `inline4` (default) | 2.3 L inline-4 (the Sketchfab model); `--tuned yes`: turbocharged, straight pipe | a car with Honda Fit 5-speed gearing; tuned: a close-ratio 6-speed dual-clutch | `fit`, `honda-fit`, `inline4-fit`, `i4` |
 | `rs3` | Audi RS 3 2.5 TFSI turbocharged inline-5, 2480 cc | an RS 3 (8Y) with the 7-speed S tronic | `audi`, `audi-rs3`, `rs-3`, `inline5`, `i5`, `2.5tfsi`, `daza` |
+| `agera-r` | Koenigsegg Agera R 5.0 L twin-turbo flat-plane V8, 5032 cc, 1140 hp on E85; `--tuned yes`: Agera RS specification (1160 hp at 7800, 1280 N·m, 8250 rpm), straight pipe | an Agera R with the 7-speed dual-clutch gearbox, rear-wheel drive; tuned: an Agera RS, 40 kg lighter, taller final drive | `agera`, `agerar`, `agera_r`, `koenigsegg`, `koenigsegg-agera`, `koenigsegg-agera-r`, `v8`, `v8tt` |
 | `rb26` | Nissan RB26DETT twin-turbo inline-6, 2568 cc (the R34 Skyline GT-R); `--tuned yes`: a 1000+ hp build, twin GT35-class turbos at ~2.5 bar on E85, 9000 rpm, straight pipe | a BNR34 Skyline GT-R with the Getrag 6-speed manual and ATTESA E-TS all-wheel drive | `r34`, `gtr`, `gt-r`, `r34-gtr`, `skyline`, `skyline-gtr`, `nissan`, `nissan-rb26`, `rb26dett`, `bnr34`, `inline6`, `i6` |
 | `lfa` | Lexus LFA 1LR-GUE 72° V10, 4805 cc | an LFA with the 6-speed ASG | `lexus`, `lexus-lfa`, `v10`, `1lr-gue`, `1lr` |
 | `mustang-v6` | 2014 Ford Mustang V6: 3.7 L Cyclone 60° V6, 3726 cc; `--tuned yes`: twin-screw supercharger, straight pipe and an ECU tune | a Mustang V6 with the MT82 6-speed manual; tuned: close-ratio gears on a 3.73 axle | `mustang`, `ford`, `ford-mustang`, `mustang-3.7`, `cyclone`, `duratec37`, `v6`, `3.7` |
@@ -115,7 +116,7 @@ in its place.
 
 `make` builds `engine_sim` and any missing meshes. Run it from the project root, because it loads the
 meshes and `SpaceMono-Regular.ttf` from there. Shortcuts: `make run` (inline-4), `make run ENGINE=<id>`
-or `make run-<id>` (`make run-rs3`, `make run-rb26`, `make run-lfa`, `make run-mustang-v6`, `make run-ca2006`, `make run-v4`, `make run-rsv4`, `make run-s1000rr`, `make run-h2`, `make run-zx10r`, `make run-f4rr`, `make run-mxking`; aliases work too). `make test` runs
+or `make run-<id>` (`make run-agera-r`, `make run-rs3`, `make run-rb26`, `make run-lfa`, `make run-mustang-v6`, `make run-ca2006`, `make run-v4`, `make run-rsv4`, `make run-s1000rr`, `make run-h2`, `make run-zx10r`, `make run-f4rr`, `make run-mxking`; aliases work too). `make test` runs
 the headless checks for every engine and version of one (`./engine_sim --engine-type list --ids`), and
 fails if any of them fails.
 
@@ -214,6 +215,51 @@ A typical big-turbo build (estimates, not one tuner's car) on the stock 82.5 × 
 | 3D | Straight pipe: the downpipe and the mid pipe a size up, straight pipes where the catalyst and the rear silencer were, no flap, bigger blued titanium tips. The physics is unchanged by it (the header's waves reflect at the manifold's merge over the turbine, upstream) |
 | Sound | Straight pipe: always open (no flap), the pipe rings harder; louder (~9 dB at idle, ~4 dB at full throttle, which stays the loudest, 1–3 dB on lift-off, ~7 dB with the ignition off), more crackle, more turbo |
 
+
+### `agera-r`: Koenigsegg Agera R (2011-2014), 5.0 L twin-turbo flat-plane V8
+
+```bash
+./engine_sim --engine-type agera-r
+```
+
+Built like the CA2006 (the inline-4's piston and rod scaled to the 91.7 mm bore and a 150 mm rod, on a
+procedural flat-plane crank, crankcase, two banks, heads and carbon cam covers). Koenigsegg's figures
+(the Agera R spec sheet) are the targets; the rest are estimates. It runs on E85, where the Agera R
+makes its headline 1140 hp (on 95 RON petrol it is 960 hp).
+
+| | |
+|---|---|
+| Engine | 91.7 × 95.25 mm = 5032 cc, 8.8:1, 90° V8 with a flat-plane crank, aluminium block, dry sump, DOHC 32 valves, carbon fibre plenum, twin throttles. Rod 150 mm and bore spacing 104 mm (estimates). E85 (AFR 9.8) |
+| Firing | 1-5-3-7-4-8-2-6, every 90°. Each bank is an inline-4, so no 1st-order force or couple; the two banks' 2nd-order forces add sideways (the test checks the flat-plane V8's 2nd-order rocking against the textbook value) |
+| Turbos | One per bank, each bank's four primaries into a 4-into-1 manifold over its turbo. As the RB26, the physics has one turbo sized for the pair. 1.4 bar to 7100 rpm, trimmed to ~1.3 bar at the limiter; full boost from ~2500-2750 rpm on the dyno, 0.4 s to 90% boost floored at 3500 |
+| Output (sim) | 1244 N·m at 5500 rpm (Koenigsegg: 1200 N·m at 4100, and over 1000 N·m from ~2700 to ~7300), 859 kW (1152 hp) at 7250 (Koenigsegg: 850 kW / 1140 hp at 7100). Over 1200 N·m from 2750 to 6500 rpm. Idle 950 rpm, limiter 7500, idle to the limiter in 0.35 s in neutral |
+| Gearbox | 7-speed dual clutch. Koenigsegg doesn't publish the ratios, so these are estimates: 2.95 / 2.18 / 1.66 / 1.32 / 1.08 / 0.91 / 0.78, final drive 2.85. 7th is geared so the car tops out against the air just under the limiter. Launch control holds ~4800 rpm on full boost |
+| Vehicle | 1435 kg dry (Koenigsegg) + fluids + 75 kg driver = 1590 kg, 345/30 R20 rears (0.357 m), CdA 0.69 (estimate, with the rear wing), rear-wheel drive (the simulator has no grip limit) |
+| Exhaust (3D) | Exhaust ports on the outer sides of the banks. Each bank's four primaries curl down beside the block and back into a 4-into-1 manifold over its turbo; the turbos hang either side of the gearbox behind the engine, compressor forward. Each down pipe runs to its own catalyst, and the two meet behind the gearbox in the big rear silencer, which feeds the Agera's single centre tailpipe. Intake: each compressor draws from a filter in the side scoop; both blow up over the gearbox into the intercooler behind the plenum, and the charge comes forward through the twin throttles into the carbon plenum on the V |
+| Results (sim) | 0–100 km/h 2.06 s with launch control (Koenigsegg: 2.8 s), 0–200 km/h 5.0 s, 0–300 km/h 10.6 s (the 2011 record run: 14.53 s), ¼ mile 8.71 s at 274 km/h, top speed 439 km/h, drag-limited in 7th at 7250 rpm (Koenigsegg: 440 km/h theoretical). The acceleration is optimistic because the simulator has no tyre grip limit, and the real car is traction-limited up to well over 200 km/h |
+| Sound | The flat-plane V8's 4 × rpm / 60 note (500 Hz at 7500 rpm), each bank firing like an inline-4 into its turbo, so a hard, raspy edge, through the catalysts and the rear silencer. Both turbos' whistle and the blow-off valves' chatter, crackle on the overrun |
+
+#### `--tuned yes`: Agera RS specification, straight pipe
+
+```bash
+./engine_sim --engine-type agera-r --tuned yes
+```
+
+The Agera RS (2015-2018, 25 built) is the Agera R's engine developed further. Koenigsegg quotes 865 kW
+(1160 hp) at 7800 rpm and 1280 N·m at 4100, with the limiter raised to 8250 rpm, in a car of 1395 kg
+dry. This is the standard RS, not the optional 1 MW (1360 PS) upgrade that the 2017 record car had. The
+exhaust after the turbos is a straight pipe. It shares the stock mesh.
+
+| | |
+|---|---|
+| Engine | Stock 91.7 × 95.25 mm, 8.8:1, E85, longer intake cam, lighter flywheel, freer turbine housings, limiter 8250 rpm |
+| Turbos | ~1.45 bar to 5500 rpm, trimmed to ~1.2 bar at the limiter, so the torque falls away above 5500 as Koenigsegg's figures imply (~1060 N·m at 7800). 0.4 s to 90% boost floored at 3500 |
+| Output (sim) | 1283 N·m at 5500 rpm (over 1270 from 3500 to 5500; Koenigsegg: 1280 N·m at 4100), 864 kW (1159 hp) at 8000 (Koenigsegg: 865 kW / 1160 hp at 7800) |
+| Gearbox | The same 7-speed dual clutch and ratios on a taller final drive (2.64, estimate), so the car tops out against the air near the power peak and not at ~7200 rpm, where the boost is already trimmed. Shifts at ~8050 |
+| Vehicle | 1395 kg dry (Koenigsegg) + fluids + 75 kg driver = 1550 kg, lighter forged wheels |
+| Exhaust (3D) | Straight pipe: the stock route with 3.25 in down pipes and 3.5 in pipe where the catalysts and the rear silencer were, to a bigger blued titanium centre tip |
+| Results (sim) | 0–100 km/h 2.16 s with launch control, 0–200 km/h 4.9 s, 0–300 km/h 10.2 s, ¼ mile 8.69 s at 278 km/h, top speed 440 km/h, drag-limited in 6th at ~7850 rpm. Koenigsegg's 447 km/h record (2017) was set with the 1 MW engine; on 865 kW and the same drag as the Agera R it tops out a little lower. No grip limit, so the acceleration is optimistic |
+| Sound | The open straight pipe: a harder-ringing, brighter note, a stronger rasp and much more crackle on the overrun; the output gain comes down (`drive` 0.107 vs 0.26) to keep it under the limiter |
 
 ### `rb26`: Nissan Skyline GT-R (R34, BNR34, 1999-2002), RB26DETT twin-turbo inline-6
 
@@ -952,7 +998,7 @@ calibrated so that the published torque and power come out of the physics.
 | V | Wheelie control on/off (bikes) |
 | H / J | Hill up / down |
 | L | Cargo (car) / passenger (bikes) |
-| F | Blow-off valve on/off (`rs3`, `rb26`, the tuned `inline4`); bypass valve on/off (`h2`, the tuned `mustang-v6`) |
+| F | Blow-off valve on/off (`agera-r`, `rs3`, `rb26`, the tuned `inline4`); bypass valve on/off (`h2`, the tuned `mustang-v6`) |
 | `[` / `]` | Slow motion / back toward real time (×1 … ×0.01) |
 | `,` / `.` | When paused: step the crank by 1° |
 | G / B / M / D / X | See-through block / motion blur / sound: mono → stereo → muted / full-throttle dyno chart / shake view (×1, ×20, ×100) |
@@ -965,7 +1011,7 @@ calibrated so that the published torque and power come out of the physics.
 
 | Option | |
 |---|---|
-| `--engine-type T` (or `--engine-type=T`) | `inline4` (default), `rs3`, `rb26`, `lfa`, `mustang-v6`, `ca2006`, `v4`, `rsv4`, `s1000rr`, `h2`, `zx10r`, `f4rr`, `mxking` or an alias; `list` prints them, `list --ids` one runnable configuration per line (for scripts). `--v4` and `--s1000rr` still work. |
+| `--engine-type T` (or `--engine-type=T`) | `inline4` (default), `agera-r`, `rs3`, `rb26`, `lfa`, `mustang-v6`, `ca2006`, `v4`, `rsv4`, `s1000rr`, `h2`, `zx10r`, `f4rr`, `mxking` or an alias; `list` prints them, `list --ids` one runnable configuration per line (for scripts). `--v4` and `--s1000rr` still work. |
 | `--engine-only` | No gearbox or vehicle (a bike engine runs on a stand) |
 | `--selftest` | Kinematics checks: parts stay joined, strokes, clearances, firing lags vs. crank geometry |
 | `--phystest` | Physics checks against the engine's targets (start, idle, limiter, dyno curve, firing order, balance, acceleration, shifting, quickshifter rev-match, …) |
@@ -975,7 +1021,7 @@ calibrated so that the published torque and power come out of the physics.
 | `--nohud --noblur --mute --ghost 0\|1` | Options for regression shots |
 | `--hud top\|bottom\|both\|none` | The HUD blocks shown at start (U cycles them; default `top`) |
 | `--grade pct --reverse --sport --manual --dct --no-wheelie` | Starting conditions (`--manual`: start in manual, in neutral; `--dct`: a car's manual mode is DCT) |
-| `--bov yes\|no` | A turbo engine (`rs3`, `rb26`, the tuned `inline4`): fit the blow-off valve (default `yes`). `no` lets the compressor surge on lift-offs |
+| `--bov yes\|no` | A turbo engine (`agera-r`, `rs3`, `rb26`, the tuned `inline4`): fit the blow-off valve (default `yes`). `no` lets the compressor surge on lift-offs |
 | `--variant name` | Another version of the engine (every engine has one: `tuned`) |
 | `--tuned yes\|no` | Same as `--variant tuned` (default `no`) |
 | `--compare a.png b.png` | Pixel diff of two screenshots |
@@ -993,7 +1039,7 @@ src/
   render.hpp                OpenGL 2.1 renderer, combustion glow, motion blur, gear meshes
   exhaust.hpp               exhaust systems (3D): swept tubes from each engine's layout, heat, gas pulses, valve, crackle fire
   exhaust_layouts.hpp       layouts more than one engine uses (the inline superbike 4-2-1)
-  turbo.hpp                 the turbocharger (rs3, rb26's two, the tuned inline4): see-through housings, spinning rotor, spool
+  turbo.hpp                 the turbocharger (rs3, rb26's and agera-r's two, the tuned inline4): see-through housings, spinning rotor, spool
   physics.hpp               engine model, ECU, drivetrain, vehicle (parameter structs + engineSim)
   presets.hpp               starting points for a class of engine (the superbike engine and drivetrain)
   engine_type.hpp           engineType: what an engine provides; bikeSpec / carSpec (test targets); REGISTER_ENGINE
@@ -1020,6 +1066,8 @@ engines/
                             build_rs3.py, rs3.mesh, build_rs3_turbo.py, rs3_turbo.mesh (procedural turbo)
   lexus_lfa/                lexus_lfa.hpp (engine, sound, ASG gearing, exhaust and intake, car spec, type),
                             build_lfa.py, lfa.mesh
+  koenigsegg_agera_r/       koenigsegg_agera_r.hpp (engine, twin turbo, sound, DCT gearing, exhaust and intake,
+                            car spec, type), build_agera_r.py, agera_r.mesh
   nissan_rb26/              nissan_rb26.hpp (engine, twin turbo, sound, Getrag gearing, exhaust and intake, car
                             spec, type), build_rb26.py, rb26.mesh
   cosworth_ca2006/          cosworth_ca2006.hpp (engine, sound, seamless gearing, exhaust and intake, car spec,
@@ -1106,7 +1154,7 @@ the mesh's firing intervals against the engine's published `bikeSpec::pattern`. 
    - the `engineType`: id, labels, mesh path, physics test, for bikes the gearbox placement and an
      optional `ride` for `--wav`; other versions of the engine go in `variants` (`--variant <name>`).
 4. **Register.** The header ends with `REGISTER_ENGINE(<type function>, <key>)`; the key orders
-   `--engine-type list` (inline4 10, rs3 15, rb26 16, lfa 17, mustang-v6 18, ca2006 19, v4 20, rsv4 22, s1000rr 30, h2 40, zx10r 45, f4rr 47, mxking 50), pick a free one. `engine.mk` lists the
+   `--engine-type list` (inline4 10, agera-r 14, rs3 15, rb26 16, lfa 17, mustang-v6 18, ca2006 19, v4 20, rsv4 22, s1000rr 30, h2 40, zx10r 45, f4rr 47, mxking 50), pick a free one. `engine.mk` lists the
    header and the mesh rule. Nothing outside the folder needs an edit: the Makefile includes every
    `engine.mk` and generates `engines/all.hpp`, `make test` picks the engine up, and the
    HUD follows from what it has (bike or car, boost, wheelie control).
