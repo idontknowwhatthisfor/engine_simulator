@@ -72,6 +72,7 @@ It has fifteen engines. `engine_sim` is the single entry point, and you pick the
 |---|---|---|---|
 | `inline4` (default) | 2.3 L inline-4 (the Sketchfab model); `--tuned yes`: turbocharged, straight pipe | a car with Honda Fit 5-speed gearing; tuned: a close-ratio 6-speed dual-clutch | `fit`, `honda-fit`, `inline4-fit`, `i4` |
 | `rs3` | Audi RS 3 2.5 TFSI turbocharged inline-5, 2480 cc | an RS 3 (8Y) with the 7-speed S tronic | `audi`, `audi-rs3`, `rs-3`, `inline5`, `i5`, `2.5tfsi`, `daza` |
+| `laferrari` | Ferrari LaFerrari F140FE 65° V12, 6262 cc, 800 CV at 9000 (the V12 only: the HY-KERS electric motor is not simulated); `--tuned yes`: straight pipe and an ECU tune, 9500 rpm | a LaFerrari with the 7-speed dual-clutch gearbox, rear-wheel drive | `ferrari`, `ferrari-laferrari`, `la-ferrari`, `v12`, `f140fe`, `f140` |
 | `agera-r` | Koenigsegg Agera R 5.0 L twin-turbo flat-plane V8, 5032 cc, 1140 hp on E85; `--tuned yes`: Agera RS specification (1160 hp at 7800, 1280 N·m, 8250 rpm), straight pipe | an Agera R with the 7-speed dual-clutch gearbox, rear-wheel drive; tuned: an Agera RS, 40 kg lighter, taller final drive | `agera`, `agerar`, `agera_r`, `koenigsegg`, `koenigsegg-agera`, `koenigsegg-agera-r`, `v8`, `v8tt` |
 | `rb26` | Nissan RB26DETT twin-turbo inline-6, 2568 cc (the R34 Skyline GT-R); `--tuned yes`: a 1000+ hp build, twin GT35-class turbos at ~2.5 bar on E85, 9000 rpm, straight pipe | a BNR34 Skyline GT-R with the Getrag 6-speed manual and ATTESA E-TS all-wheel drive | `r34`, `gtr`, `gt-r`, `r34-gtr`, `skyline`, `skyline-gtr`, `nissan`, `nissan-rb26`, `rb26dett`, `bnr34`, `inline6`, `i6` |
 | `lfa` | Lexus LFA 1LR-GUE 72° V10, 4805 cc | an LFA with the 6-speed ASG | `lexus`, `lexus-lfa`, `v10`, `1lr-gue`, `1lr` |
@@ -117,7 +118,7 @@ in its place.
 
 `make` builds `engine_sim` and any missing meshes. Run it from the project root, because it loads the
 meshes and `SpaceMono-Regular.ttf` from there. Shortcuts: `make run` (inline-4), `make run ENGINE=<id>`
-or `make run-<id>` (`make run-agera-r`, `make run-rs3`, `make run-rb26`, `make run-lfa`, `make run-mustang-v6`, `make run-ca2006`, `make run-v4`, `make run-rsv4`, `make run-s1000rr`, `make run-h2`, `make run-zx10r`, `make run-f4rr`, `make run-mxking`, `make run-road-glide`; aliases work too). `make test` runs
+or `make run-<id>` (`make run-laferrari`, `make run-agera-r`, `make run-rs3`, `make run-rb26`, `make run-lfa`, `make run-mustang-v6`, `make run-ca2006`, `make run-v4`, `make run-rsv4`, `make run-s1000rr`, `make run-h2`, `make run-zx10r`, `make run-f4rr`, `make run-mxking`, `make run-road-glide`; aliases work too). `make test` runs
 the headless checks for every engine and version of one (`./engine_sim --engine-type list --ids`), and
 fails if any of them fails.
 
@@ -216,6 +217,48 @@ A typical big-turbo build (estimates, not one tuner's car) on the stock 82.5 × 
 | 3D | Straight pipe: the downpipe and the mid pipe a size up, straight pipes where the catalyst and the rear silencer were, no flap, bigger blued titanium tips. The physics is unchanged by it (the header's waves reflect at the manifold's merge over the turbine, upstream) |
 | Sound | Straight pipe: always open (no flap), the pipe rings harder; louder (~9 dB at idle, ~4 dB at full throttle, which stays the loudest, 1–3 dB on lift-off, ~7 dB with the ignition off), more crackle, more turbo |
 
+
+### `laferrari`: Ferrari LaFerrari (2013-2016), F140FE 65° V12
+
+```bash
+./engine_sim --engine-type laferrari
+```
+
+Built like the LFA (the inline-4's piston and rod scaled to the 94 mm bore, on a procedural crank,
+crankcase, two banks, heads and red cam covers). Six crankpins 120° apart, each shared by one rod from
+each bank: each bank fires as an even inline-6, and the 65° V (not 60°) puts the twelve firings 65° and
+55° apart, alternately. The LaFerrari is a hybrid (HY-KERS: a 120 kW electric motor on the gearbox,
+963 CV together); the simulator has no electric drive, so this is the V12 alone in the car, and its
+acceleration is slower than the real car's.
+
+| | |
+|---|---|
+| Engine | 94 × 75.2 mm = 6262 cc, 13.5:1, 65° V, banks 32.5° either side of vertical, six shared crankpins 106 mm apart (estimate), 147 mm rods (estimate), direct injection, variable-length intake runners, dry sump. Cylinders 1-6 are bank A (−x), 7-12 bank B (+x), n+6 sharing n's pin |
+| Firing | 1-7-5-11-3-9-6-12-2-8-4-10, 65° / 55° apart (Ferrari's V12 order). Each bank an even inline-6: no free 1st- or 2nd-order force or couple |
+| Output (sim) | 702 N·m at 6500 rpm, 586 kW (785 hp) at 9000 (Ferrari: 700 N·m at 6750, 588 kW / 800 CV at 9000); idle 1000 rpm, limiter 9250 |
+| Gearbox | Getrag 7-speed dual clutch in the rear transaxle: 3.08 / 2.19 / 1.63 / 1.29 / 1.03 / 0.84 / 0.69, final drive 4.80 (estimates), seamless power-on upshifts |
+| Vehicle | 1585 kg kerb (with the battery, which does not drive here) + 75 kg driver, 345/30 ZR20 rears (0.343 m), CdA 0.58, rear-wheel drive |
+| Exhaust (3D) | Exhaust ports on the outer sides of the heads: each bank's 6-into-1 header drops down the block to a collector and a catalyst, two mid pipes (the left one through the bypass valve) into a transverse rear silencer, and two big round tailpipes side by side in the middle of the rear. Intake: a carbon plenum per bank in the V, twelve runners into the valley-side ports, two inlet ducts from an airbox ahead of the engine |
+| Results (sim) | 0–100 km/h 2.9 s floored, 2.5 s with launch control (Ferrari, with the electric motor: under 3 s; the simulator has no tyre grip limit), 0–200 km/h 7.0–7.4 s (Ferrari: under 7 s), ¼ mile 9.74 s, top speed 355 km/h on the limiter in 7th (Ferrari: over 350 km/h), full-throttle upshifts at ~9100 rpm |
+| Sound | The detailed voice: twelve cylinders at 12 × rpm / 120 (925 Hz at 9250 rpm), the two banks of six ringing apart until they meet in the silencer, the intake howl, the bypass valve opening from ~4000 rpm, a light crackle on the overrun. The rasp held at 0.4 as on the LFA. About as loud as the LFA |
+
+#### Tuned (`--tuned yes`): straight pipe
+
+```bash
+./engine_sim --engine-type laferrari --tuned yes
+```
+
+A typical straight-pipe build with an ECU tune (estimates, not one tuner's car) on the stock 94 × 75.2
+mm, 6262 cc, 13.5:1 and internals.
+
+| | |
+|---|---|
+| Exhaust | Catalysts, silencer and bypass valve removed: the stock headers and collectors, the two banks crossed in an X-pipe under the gearbox, two straight Inconel pipes to two big blued tips. Almost no back pressure (1.025 bar) |
+| ECU | Limiter 9500 rpm (stock 9250), a little more advance at the top; the VE curve peaks higher up |
+| Output (sim) | 698 N·m at 7000 rpm, 608 kW (816 hp) at 9500 (stock: 702 N·m, 586 kW at 9000) |
+| Gearbox | Stock ratios; full-throttle upshifts at ~9400 rpm |
+| Results (sim) | 0–100 km/h 2.9 s floored, 2.5 s with launch control (no grip limit), 0–200 km/h 6.8–7.2 s, ¼ mile 9.69 s, top speed 365 km/h on the limiter in 7th |
+| Sound | No silencer or valve: always open, the pipe rings harder, brighter and louder (~3.5 dB at full throttle), more crackle on the overrun, the low burble held under the stock car's |
 
 ### `agera-r`: Koenigsegg Agera R (2011-2014), 5.0 L twin-turbo flat-plane V8
 
@@ -1072,7 +1115,7 @@ calibrated so that the published torque and power come out of the physics.
 
 | Option | |
 |---|---|
-| `--engine-type T` (or `--engine-type=T`) | `inline4` (default), `agera-r`, `rs3`, `rb26`, `lfa`, `mustang-v6`, `ca2006`, `v4`, `rsv4`, `s1000rr`, `h2`, `zx10r`, `f4rr`, `mxking`, `road-glide` or an alias; `list` prints them, `list --ids` one runnable configuration per line (for scripts). `--v4` and `--s1000rr` still work. |
+| `--engine-type T` (or `--engine-type=T`) | `inline4` (default), `laferrari`, `agera-r`, `rs3`, `rb26`, `lfa`, `mustang-v6`, `ca2006`, `v4`, `rsv4`, `s1000rr`, `h2`, `zx10r`, `f4rr`, `mxking`, `road-glide` or an alias; `list` prints them, `list --ids` one runnable configuration per line (for scripts). `--v4` and `--s1000rr` still work. |
 | `--engine-only` | No gearbox or vehicle (a bike engine runs on a stand) |
 | `--selftest` | Kinematics checks: parts stay joined, strokes, clearances, firing lags vs. crank geometry |
 | `--phystest` | Physics checks against the engine's targets (start, idle, limiter, dyno curve, firing order, balance, acceleration, shifting, quickshifter rev-match, …) |
@@ -1127,6 +1170,8 @@ engines/
                             build_rs3.py, rs3.mesh, build_rs3_turbo.py, rs3_turbo.mesh (procedural turbo)
   lexus_lfa/                lexus_lfa.hpp (engine, sound, ASG gearing, exhaust and intake, car spec, type),
                             build_lfa.py, lfa.mesh
+  ferrari_laferrari/        ferrari_laferrari.hpp (engine, sound, DCT gearing, exhaust and intake, car spec,
+                            type), build_laferrari.py, laferrari.mesh
   koenigsegg_agera_r/       koenigsegg_agera_r.hpp (engine, twin turbo, sound, DCT gearing, exhaust and intake,
                             car spec, type), build_agera_r.py, agera_r.mesh
   nissan_rb26/              nissan_rb26.hpp (engine, twin turbo, sound, Getrag gearing, exhaust and intake, car
@@ -1218,7 +1263,7 @@ the mesh's firing intervals against the engine's published `bikeSpec::pattern`. 
    - the `engineType`: id, labels, mesh path, physics test, for bikes the gearbox placement and an
      optional `ride` for `--wav`; other versions of the engine go in `variants` (`--variant <name>`).
 4. **Register.** The header ends with `REGISTER_ENGINE(<type function>, <key>)`; the key orders
-   `--engine-type list` (inline4 10, agera-r 14, rs3 15, rb26 16, lfa 17, mustang-v6 18, ca2006 19, v4 20, rsv4 22, s1000rr 30, h2 40, zx10r 45, f4rr 47, mxking 50, road-glide 52), pick a free one. `engine.mk` lists the
+   `--engine-type list` (inline4 10, laferrari 13, agera-r 14, rs3 15, rb26 16, lfa 17, mustang-v6 18, ca2006 19, v4 20, rsv4 22, s1000rr 30, h2 40, zx10r 45, f4rr 47, mxking 50, road-glide 52), pick a free one. `engine.mk` lists the
    header and the mesh rule. Nothing outside the folder needs an edit: the Makefile includes every
    `engine.mk` and generates `engines/all.hpp`, `make test` picks the engine up, and the
    HUD follows from what it has (bike or car, boost, wheelie control).
