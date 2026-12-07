@@ -377,6 +377,17 @@ struct drivetrain {
     double v = 0.0;                // road speed, m/s
     double omegaIn = 0.0;          // gearbox input shaft, rad/s
     double grade = 0.0;            // rise / run
+    double extraResist = 0.0;      // N against the motion, set by a host (cornering drag, soft ground); 0 here
+    // tyre slip, for a host that models the tyres' grip (off here: the driven wheels roll at the road
+    // speed). On, the driven wheels have a speed of their own, vWheel, and push the car through a slip
+    // curve that peaks at tractionPeak (the host sets it, and the stiffness, each step), so they can
+    // spin up under power or be dragged down on the overrun. The brakes still act on the car
+    bool tyreSlip = false;
+    double vWheel = 0.0;               // the driven wheels' surface speed, m/s
+    double tractionPeak = 1e9;         // N: the most the driven tyres can pass to the road now
+    double tractionStiffness = 2.0e5;  // N per unit of slip ratio, at small slip
+    double tyreForce = 0.0;            // N the driven tyres put on the road
+    double slipRatio() const { return tyreSlip ? (vWheel - v) / std::max({std::fabs(v), std::fabs(vWheel), 1.0}) : 0.0; }
     double cargo = 0.0;            // extra kg
     double clutchTorque = 0.0, wheelForce = 0.0, accel = 0.0, distance = 0.0;
     double clutchTorqueFilt = 0.0;  // clutchTorque over ~50 ms (the driveline's shuffle smoothed out)
@@ -394,6 +405,7 @@ struct drivetrain {
         clutch = 0.0;
         clutchPedal = brake = false;
         v = omegaIn = clutchTorque = clutchTorqueFilt = wheelForce = accel = distance = 0.0;
+        vWheel = tyreForce = 0.0;
         shiftPhase = 0;
         qsPhase = 0;
         qsTimer = 0.0;
@@ -406,7 +418,7 @@ struct drivetrain {
 
     double ratio() const { return P.primary * (gear >= 0 ? P.ratios[gear] : -P.reverseRatio); }  // signed, crank to output
     double mass() const { return P.carMass + cargo; }
-    double outputOmega() const { return v / P.wheelRadius * P.finalDrive; }  // gearbox output shaft
+    double outputOmega() const { return (tyreSlip ? vWheel : v) / P.wheelRadius * P.finalDrive; }  // gearbox output shaft
     double omegaFromWheels() const { return outputOmega() * ratio(); }
     double inputRpm() const { return omegaIn * 60.0 / (2.0 * 3.14159265358979323846); }
     void say(const std::string &m, double now) { message = m; messageTime = now; }
@@ -765,7 +777,8 @@ struct drivetrain {
     double clutchTorqueFor(double omegaEngine, double engineInertia, double dt) {
         double side = coupled() ? omegaFromWheels() : omegaIn;
         double kRatio = coupled() ? ratio() * P.finalDrive / P.wheelRadius : 0.0;
-        double sideInertia = coupled() ? mass() / (kRatio * kRatio) + P.inputInertia : P.inputInertia;
+        double sideMass = tyreSlip ? P.wheelInertia / (P.wheelRadius * P.wheelRadius) : mass();  // what the clutch drives
+        double sideInertia = coupled() ? sideMass / (kRatio * kRatio) + P.inputInertia : P.inputInertia;
         // stiff but explicit-stable: the slip time constant stays a few steps long
         double k = std::min(P.clutchStiffness, 0.4 * std::min(engineInertia, sideInertia) / dt);
         double cap = clutch * P.clutchCapacity;
@@ -774,12 +787,17 @@ struct drivetrain {
     }
 
     void integrate(double dt, double pedal) {
+        if (tyreSlip) {
+            integrateSlipping(dt, pedal);
+            return;
+        }
         const double g = 9.81;
         double th = std::atan(grade), m = mass();
         double kRatio = ratio() * P.finalDrive / P.wheelRadius;
         wheelForce = coupled() ? clutchTorque * kRatio * P.efficiency : 0.0;
         double resist = P.crr * m * g * std::cos(th) * std::tanh(v / 0.3) +
-                        0.5 * P.airDensity * P.cdA * v * std::fabs(v) + m * g * std::sin(th);
+                        0.5 * P.airDensity * P.cdA * v * std::fabs(v) + m * g * std::sin(th) +
+                        extraResist * std::tanh(v / 0.3);
         double mEff = m + P.wheelInertia / (P.wheelRadius * P.wheelRadius) +
                       (coupled() ? P.inputInertia * kRatio * kRatio : 0.0);
         // brake, plus hill-hold when the box works the clutch (automatic, manual DCT): stopped with the
@@ -804,6 +822,43 @@ struct drivetrain {
         outputAngle += outputOmega() * dt;
         distance += v * dt;
     }
+
+    // integrate() with tyre slip: the car and the driven wheels move apart, joined by the tyres' force
+    void integrateSlipping(double dt, double pedal) {
+        const double g = 9.81;
+        double th = std::atan(grade), m = mass();
+        double kRatio = ratio() * P.finalDrive / P.wheelRadius;
+        wheelForce = coupled() ? clutchTorque * kRatio * P.efficiency : 0.0;
+        double resist = P.crr * m * g * std::cos(th) * std::tanh(v / 0.3) +
+                        0.5 * P.airDensity * P.cdA * v * std::fabs(v) + m * g * std::sin(th) +
+                        extraResist * std::tanh(v / 0.3);
+        // the tyres: a magic-formula curve in the slip ratio
+        const double C = 1.6, D = std::max(tractionPeak, 1.0), B = tractionStiffness / (C * D);
+        tyreForce = D * std::sin(C * std::atan(B * slipRatio()));
+        // the driven wheels and what turns with them (the gearbox's input shaft when in gear)
+        double mWheel = P.wheelInertia / (P.wheelRadius * P.wheelRadius) + (coupled() ? P.inputInertia * kRatio * kRatio : 0.0);
+        bool hold = brake || (boxWorksClutch() && pedal < 0.03 && std::fabs(v) < 0.5);
+        double brakeMax = hold ? m * P.brakeDecel : 0.0;
+        double fNet = tyreForce - resist, a;
+        if (brakeMax > 0.0 && std::fabs(v) < 0.05 && std::fabs(fNet) <= brakeMax) {
+            v = 0.0;
+            a = 0.0;
+        } else {
+            fNet -= brakeMax * std::tanh(v / 0.05);
+            a = fNet / m;
+            v += a * dt;
+        }
+        // held still, the brakes hold the wheels too (launch control works against them)
+        if (brakeMax > 0.0 && v == 0.0 && std::fabs(vWheel) < 0.05 && std::fabs(wheelForce) <= brakeMax) vWheel = 0.0;
+        else vWheel += (wheelForce - tyreForce) / mWheel * dt;
+        accel += (a - accel) * std::min(1.0, dt / 0.5);
+        clutchTorqueFilt += (clutchTorque - clutchTorqueFilt) * std::min(1.0, dt / 0.05);
+        if (!coupled()) omegaIn += (clutchTorque - 0.3 * std::tanh(omegaIn)) / P.inputInertia * dt;
+        else omegaIn = omegaFromWheels();
+        inputAngle += omegaIn * dt;
+        outputAngle += outputOmega() * dt;
+        distance += v * dt;
+    }
 };
 
 struct engineSim {
@@ -817,6 +872,7 @@ struct engineSim {
     bool standalone = false;       // engine on a stand: no clutch, gearbox or vehicle (--v4 --engine-only)
     bool qsCut = false;            // quickshifter ignition cut
     double tcTrim = 1.0;           // wheelie control: share of the fuel the ECU lets burn
+    double hostTrim = 1.0;         // share of the fuel a host lets burn (drive's traction control); 1 here
     double wheelForceFilt = 0.0;   // N, smoothed over a few firings for the wheelie control
     double theta = 0.0, omega = 0.0;
     double pMan = 101325.0;
@@ -1134,7 +1190,7 @@ struct engineSim {
                 s.xbDone = 0.0;
                 s.burn = P.burn;
                 if (ignition && !revCut && !fuelCut && !stalled && !qsCut && s.mAir > 0.0) {
-                    s.qTot = tcTrim * P.etaHeat * loadFactor() * s.mAir / P.afr * P.lhv;
+                    s.qTot = tcTrim * hostTrim * P.etaHeat * loadFactor() * s.mAir / P.afr * P.lhv;
                     double cov = cycleCov();
                     if (cov > 0.0) {
                         s.qTot *= std::max(0.5, 1.0 + cov * cycleGauss());
