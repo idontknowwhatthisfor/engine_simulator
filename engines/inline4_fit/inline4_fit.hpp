@@ -4,7 +4,6 @@
 #pragma once
 #include "../../src/engine_type.hpp"
 #include "gearbox_manual.hpp"
-#include "test_inline4.hpp"
 
 // engine: 85 mm bore, ~103 mm mean stroke (the model's throws are uneven: 108.4 mm on 1/4, 97.8 mm
 // on 2/3, measured from the mesh), 160 mm rods, flat-plane crank firing 1-3-4-2: 2.34 L. Tuned to
@@ -211,7 +210,7 @@ const engineType &inline4FitType() {
 // ---- --tuned yes: the turbocharged inline-4 -----------------------------------------------------------
 // The same engine with a turbo hung beside the block (src/physics.hpp turboParams' defaults: ~0.6 bar)
 // and the front-mounted intercooler, always on, and a straight-pipe exhaust after the turbine: no
-// catalyst or silencer. Its own test: physicsTestInline4Turbo. The straight pipe changes the sound
+// catalyst or silencer. The straight pipe changes the sound
 // only: past the turbine the gas goes to the atmosphere either way in the model (stepTurbo), and the
 // header's waves reflect at the merge over the turbine, upstream of it.
 engineParams inline4FitTunedParams() {
@@ -252,6 +251,28 @@ drivetrainParams inline4FitTunedDriveParams() {
     return P;
 }
 
+// --phystest targets (src/test_car.hpp) for the turbo engine and its close-ratio 6-speed DCT
+carSpec inline4FitTunedCar() {
+    carSpec S = inline4FitCar();
+    S.name = "inline-4 turbo (close-ratio 6-speed DCT)";
+    S.torqueWhat = "peak torque (turbo)"; S.torqueLo = 320; S.torqueHi = 400;
+    S.torqueRpmLo = 3000; S.torqueRpmHi = 4500;
+    S.powerWhat = "peak power (turbo)"; S.powerLo = 180; S.powerHi = 230;
+    S.powerRpmLo = 6000; S.powerRpmHi = 7000;
+    S.cylMaxLo = 80; S.cylMaxHi = 140;
+    S.turboMaxLo = 80; S.turboMaxHi = 170;
+    S.boostCheckRpm = 4000;                 // held by the wastegate from here
+    S.noBoostRpm = 1500;                    // below the spool point
+    S.spoolRpm = 3000; S.spoolLo = 0.8; S.spoolHi = 3.5; S.spoolHalfLo = 0.3; S.spoolHalfHi = 1.5;
+    S.compOutLo = 70; S.compOutHi = 120; S.chargeTempLo = 35; S.chargeTempHi = 75;
+    S.liftShaftLo = 10; S.liftShaftHi = 80;
+    S.noBovSurges = true;
+    S.carWhat = "1300 kg, close-ratio 6-speed dual clutch, final drive 4.62, turbo";
+    S.zeroTo100What = "0-100 km/h at full throttle (6.8 s without the turbo)"; S.zeroTo100Lo = 4.0; S.zeroTo100Hi = 7.0;
+    S.clutchSlipMax = 150;
+    return S;
+}
+
 const engineType &inline4FitTunedType() {
     static const engineType T = [] {
         engineType t = inline4FitType();
@@ -264,7 +285,8 @@ const engineType &inline4FitTunedType() {
         t.boost = builtInBoost::turbo;  // always on
         t.engine = inline4FitTunedParams;
         t.drive = inline4FitTunedDriveParams;
-        t.physTest = physicsTestInline4Turbo;
+        t.physTest = physicsTestCar;
+        t.car = inline4FitTunedCar;
         t.exhaust = inline4FitTurboExhaust;
         t.turboMeshFile = "engines/inline4_fit/turbo.mesh";
         t.turboBuildHint = "python3 -I engines/inline4_fit/build_turbo.py (needs make assets)";

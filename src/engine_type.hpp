@@ -95,6 +95,13 @@ struct carSpec {
     double boostCheckRpm = 3000.0;               // the dyno's boost must meet the ECU's target from here up
     double spoolRpm = 2500.0;                    // floored from part pedal at this held speed...
     double spoolLo = 0.3, spoolHi = 2.5;         // ... s to 90% of the boost target
+    // more turbo checks, each off unless set (the tuned inline-4 sets them all)
+    double noBoostRpm = 0.0;                     // the dyno's boost at this rpm is near zero: below the spool point
+    double spoolHalfLo = 0.0, spoolHalfHi = 0.0;  // s to half the target in the spool-up, then the boost held (hi 0: off)
+    double compOutLo = 0.0, compOutHi = 0.0;     // compressor outlet, C, at the end of the spool-up (hi 0: off) ...
+    double chargeTempLo = 0.0, chargeTempHi = 0.0;  // ... and the charge after the intercooler, C, and its pressure drop
+    double liftShaftLo = 0.0, liftShaftHi = 0.0;  // 2 s after lifting off on boost at 4000 rpm: vacuum, shaft krpm (hi 0: off)
+    bool noBovSurges = false;                    // the same lift-off without the blow-off valve surges and flutters
     // the car
     const char *carWhat = "";                    // headline for the car section
     const char *zeroTo100What = "0-100 km/h at full throttle";
@@ -114,6 +121,7 @@ struct carSpec {
     bool dumpStalls = true;                      // manual: dumping the clutch at idle in 1st stalls it
     double reverseLo = -40.0, reverseHi = -5.0;  // km/h after 4 s in R at 25% pedal
     double pullAwayHi = 70.0;                    // manual: most km/h 3 s after a 30-40% pedal take-off (a very light car is quicker)
+    double clutchSlipMax = 0.0;                  // auto WOT run: most clutch slip in a gear away from the shifts, rpm (0: off)
 };
 
 struct engineType;

@@ -196,6 +196,11 @@ int physicsTestCar(const engineModel &e, const engineType &type) {
         check(what, mid < 0 ? 9.0 : boostAt[mid] - targetAt[mid], -0.08, 0.05, "bar");
         std::snprintf(what, sizeof what, "boost at %.0f rpm vs the ECU's target", rpms[top]);
         check(what, boostAt[top] - targetAt[top], -0.08, 0.05, "bar");
+        if (S.noBoostRpm > 0.0) {
+            int k = at(S.noBoostRpm);
+            std::snprintf(what, sizeof what, "boost at %.0f rpm (below the spool point)", S.noBoostRpm);
+            check(what, k < 0 ? 9.0 : boostAt[k], -0.1, 0.15, "bar");
+        }
         check("full throttle: no compressor surge (dyno)", maxSurge, 0.0, 0.05, "");
         check("highest turbo shaft speed", maxTurbo / 1000.0, S.turboMaxLo, S.turboMaxHi, "krpm");
         check("highest cylinder pressure", maxCyl / 1e5, S.cylMaxLo, S.cylMaxHi, "bar");
@@ -208,15 +213,29 @@ int physicsTestCar(const engineModel &e, const engineType &type) {
         check("20% pedal: boost (vacuum)", sim.boostBar(), -0.8, 0.0, "bar");
         sim.pedalTarget = 1.0;
         t0 = sim.time;
-        double t90 = -1.0, over = -1.0;
+        double tHalf = -1.0, t90 = -1.0, over = -1.0;
         while (sim.time - t0 < 5.0) {
             run(0.001, none);
             over = std::max(over, sim.boostBar());
+            if (tHalf < 0.0 && sim.boostBar() >= 0.5 * target(sim.rpm())) tHalf = sim.time - t0;
             if (t90 < 0.0 && sim.boostBar() >= 0.9 * target(sim.rpm())) t90 = sim.time - t0;
+        }
+        if (S.spoolHalfHi > 0.0) {
+            std::snprintf(what, sizeof what, "%.0f rpm floored: time to half boost", S.spoolRpm);
+            check(what, tHalf, S.spoolHalfLo, S.spoolHalfHi, "s");
         }
         std::snprintf(what, sizeof what, "%.0f rpm floored: time to 90%% boost", S.spoolRpm);
         check(what, t90, S.spoolLo, S.spoolHi, "s");
         check("boost overshoot over the target", over - target(sim.rpm()), -0.05, 0.15, "bar");
+        if (S.spoolHalfHi > 0.0)
+            check("boost after 5 s (the wastegate holds it)", sim.boostBar() - target(sim.rpm()), -0.08, 0.05, "bar");
+        if (S.compOutHi > 0.0) {
+            // the intercooler standing still (half effective): the compressor heats the air, the core takes
+            // half of that back out
+            check("compressor outlet temperature", sim.tComp - 273.15, S.compOutLo, S.compOutHi, "C");
+            check("charge temperature after the intercooler", sim.tCharge - 273.15, S.chargeTempLo, S.chargeTempHi, "C");
+            check("pressure drop across the intercooler", (sim.pCharge - sim.pBoost) / 1000.0, 0.5, 12, "kPa");
+        }
         // lift-off on boost at 4000 rpm: the blow-off valve vents, no surge
         sim.omega = 4000.0 / 60.0 * TWO_PI;
         run(2.0, none);
@@ -225,6 +244,33 @@ int physicsTestCar(const engineModel &e, const engineType &type) {
         run(1.0, [&] { bovPeak = std::max(bovPeak, sim.bovFlow); surgeMax = std::max(surgeMax, sim.surge); });
         check("BOV: vents the charge (peak flow)", bovPeak, 0.02, 0.4, "kg/s");
         check("BOV: no surge", surgeMax, 0.0, 0.1, "");
+        if (S.liftShaftHi > 0.0) {  // a second more: boost and shaft fall away
+            run(1.0, none);
+            check("2 s after lifting off: boost (vacuum)", sim.boostBar(), -1.0, -0.3, "bar");
+            check("2 s after lifting off: turbo shaft", sim.turboRpm() / 1000.0, S.liftShaftLo, S.liftShaftHi, "krpm");
+        }
+        if (S.noBovSurges) {
+            // the same lift-off without the valve: the trapped charge pushes back through the compressor,
+            // which surges (the flow reverses in bursts)
+            sim.reset(0.0);
+            sim.P.turbo.bov = false;
+            sim.lockSpeed = true;
+            sim.omega = 4000.0 / 60.0 * TWO_PI;
+            sim.pedal = sim.pedalTarget = 1.0;
+            run(3.0, none);
+            sim.pedalTarget = 0.0;
+            double surgeN = 0.0;
+            int bursts = 0;
+            bool back = false;
+            run(1.0, [&] {
+                surgeN = std::max(surgeN, sim.surge);
+                if (!back && sim.compFlow < -0.002) bursts++;
+                back = sim.compFlow < -0.002 ? true : sim.compFlow > 0.0 ? false : back;
+            });
+            sim.P.turbo.bov = true;
+            check("no BOV: surges", surgeN, 0.5, 1.0, "");
+            check("no BOV: backflow bursts in 1 s (flutter)", bursts, 5, 60, "");
+        }
         sim.lockSpeed = false;
     }
 
@@ -335,7 +381,7 @@ int physicsTestCar(const engineModel &e, const engineType &type) {
         check("auto: car held still at idle", sim.drive.v * 3.6, -0.1, 0.1, "km/h");
         sim.pedalTarget = 1.0;
         t0 = sim.time;
-        double t100 = -1.0, t200 = -1.0, launchRpm = 0.0;
+        double t100 = -1.0, t200 = -1.0, launchRpm = 0.0, slipMax = 0.0, lastShift = sim.time;
         std::vector<std::pair<int, double>> shifts;
         int lastGear = sim.drive.gear;
         double lastRpm = sim.rpm();
@@ -349,6 +395,10 @@ int physicsTestCar(const engineModel &e, const engineType &type) {
                 }
                 if (sim.drive.shiftPhase == 0) lastRpm = sim.rpm();
                 if (sim.time - t0 < 0.6) launchRpm = std::max(launchRpm, sim.rpm());
+                // slip in a gear away from the shifts (the clutch closing after a change slips on purpose)
+                if (sim.drive.gear != sim.drive.targetGear || sim.drive.shiftPhase != 0) lastShift = sim.time;
+                if (sim.drive.clutch > 0.99 && sim.drive.coupled() && sim.time - lastShift > 0.5 && sim.drive.v > 5.0)
+                    slipMax = std::max(slipMax, std::fabs(sim.rpm() - sim.drive.omegaIn * 60.0 / TWO_PI));
             });
             if (t100 < 0.0 && sim.drive.v * 3.6 >= 100.0) t100 = sim.time - t0;
             if (t200 < 0.0 && sim.drive.v * 3.6 >= 200.0) t200 = sim.time - t0;
@@ -359,6 +409,7 @@ int physicsTestCar(const engineModel &e, const engineType &type) {
         if (S.launchHi > 0.0) check("auto: launch rpm (first 0.6 s, peak)", launchRpm, S.launchLo, S.launchHi, "rpm");
         check(S.zeroTo100What, t100, S.zeroTo100Lo, S.zeroTo100Hi, "s");
         if (want200) check(S.zeroTo200What, t200, S.zeroTo200Lo, S.zeroTo200Hi, "s");
+        if (S.clutchSlipMax > 0.0) check("auto: clutch slip away from the shifts", slipMax, 0, S.clutchSlipMax, "rpm");
         double lo = 1e9;
         for (auto &sh : shifts) lo = std::min(lo, sh.second);
         check("auto: WOT upshift rpm (lowest)", shifts.empty() ? 0.0 : lo, S.wotUpLo, REV_LIMIT + 100.0, "rpm");

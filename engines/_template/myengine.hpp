@@ -155,7 +155,7 @@ const engineType &myengineType() {
         t.bike = true;                      // bike drivetrain, gearbox drawing and physics test
         t.engine = myengineParams;
         t.drive = myengineDriveParams;
-        t.physTest = physicsTestBike;       // a car writes its own (see engines/inline4_fit/test_inline4.hpp)
+        t.physTest = physicsTestBike;       // a car: physicsTestCar, with t.car = its carSpec
         t.spec = myengineSpec;
         t.exhaust = myengineExhaust;
         t.gearboxSide = -1.f;               // crank turning forward, front at +x: the box sits toward -x

@@ -35,7 +35,7 @@ static_assert(sizeof(turboParams) == 352, "turboParams changed: update dumpTurbo
 static_assert(sizeof(engineParams) == 1256, "engineParams changed: update dumpEngine()");
 static_assert(sizeof(drivetrainParams) == 456, "drivetrainParams changed: update dumpDrive()");
 static_assert(sizeof(bikeSpec) == 544, "bikeSpec changed: update dumpBikeSpec()");
-static_assert(sizeof(carSpec) == 560, "carSpec changed: update dumpCarSpec()");
+static_assert(sizeof(carSpec) == 648, "carSpec changed: update dumpCarSpec()");
 
 void dumpSound(const paramDumper &d, const soundParams &S) {
     DUMP(d, S, pipeLowHz); DUMP(d, S, pipeResHz); DUMP(d, S, pipeResGain); DUMP(d, S, masterHz);
@@ -121,12 +121,14 @@ void dumpCarSpec(const paramDumper &d, const carSpec &S) {
         d.put(("powerAt[" + std::to_string(k) + "]").c_str(), std::vector<double>{S.powerAt[k].rpm, S.powerAt[k].lo, S.powerAt[k].hi});
     DUMP(d, S, plateauFrom); DUMP(d, S, plateauTo); DUMP(d, S, plateauMax); DUMP(d, S, cylMaxLo); DUMP(d, S, cylMaxHi);
     DUMP(d, S, turboMaxLo); DUMP(d, S, turboMaxHi); DUMP(d, S, boostCheckRpm); DUMP(d, S, spoolRpm); DUMP(d, S, spoolLo); DUMP(d, S, spoolHi);
+    DUMP(d, S, noBoostRpm); DUMP(d, S, spoolHalfLo); DUMP(d, S, spoolHalfHi); DUMP(d, S, compOutLo); DUMP(d, S, compOutHi);
+    DUMP(d, S, chargeTempLo); DUMP(d, S, chargeTempHi); DUMP(d, S, liftShaftLo); DUMP(d, S, liftShaftHi); DUMP(d, S, noBovSurges);
     DUMP(d, S, carWhat); DUMP(d, S, zeroTo100What); DUMP(d, S, zeroTo100Lo); DUMP(d, S, zeroTo100Hi);
     DUMP(d, S, zeroTo200What); DUMP(d, S, zeroTo200Lo); DUMP(d, S, zeroTo200Hi); DUMP(d, S, launchLo);
     DUMP(d, S, launchHi); DUMP(d, S, launchTo100What); DUMP(d, S, launchTo100Lo); DUMP(d, S, launchTo100Hi); DUMP(d, S, wotUpLo); DUMP(d, S, lightUpLo); DUMP(d, S, lightUpHi); DUMP(d, S, hillPedal);
     DUMP(d, S, hillGrade); DUMP(d, S, flatGearLo); DUMP(d, S, flatGearHi); DUMP(d, S, coastDownLo);
     DUMP(d, S, coastDownHi); DUMP(d, S, dumpStalls); DUMP(d, S, reverseLo); DUMP(d, S, reverseHi);
-    DUMP(d, S, pullAwayHi);
+    DUMP(d, S, pullAwayHi); DUMP(d, S, clutchSlipMax);
 }
 
 void dumpBikeSpec(const paramDumper &d, const bikeSpec &S) {
